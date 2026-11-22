@@ -29,6 +29,8 @@ t0 = time.perf_counter()
 log = lambda *x: print(f"[{time.perf_counter()-t0:6.1f}s r{rank}/{world}]", *x, flush=True) if rank == 0 else None
 
 cases = a.cases or sorted(p.stem[5:].replace("_", ":", 1) for p in data.TMP.glob("case_*.npz"))
+if not cases:
+    raise SystemExit("No case caches; run scripts/07_build_targets.py first")
 out = data.TMP / "policies" / a.tag; out.mkdir(parents=True, exist_ok=True)
 hp = dict(ppo.HP, updates=a.updates)
 for cs in cases:

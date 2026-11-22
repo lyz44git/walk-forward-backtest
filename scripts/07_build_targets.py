@@ -16,6 +16,7 @@ parser.add_argument("signals", nargs="*", default=["mom_12_1", "ridge", "lgbm"])
 parser.add_argument("--dataset", choices=("etf", "french"), action="append")
 args = parser.parse_args()
 
+data.TMP.mkdir(parents=True, exist_ok=True)
 t0 = time.perf_counter()
 for name in args.dataset or ("etf", "french"):
     cases = data.build_cases(name, args.signals)
