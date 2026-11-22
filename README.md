@@ -549,6 +549,15 @@ python3 scripts/17_tick_costs.py
 Raw data are not redistributed: Yahoo data are for personal use, the Ken French files can be downloaded
 from the library, and the NASDAQ ITCH sample files are read from NASDAQ's site; only per-ETF aggregates are kept.
 
+To run the tests in a Linux container:
+
+```bash
+docker build -t walk-forward-backtest .
+docker run --rm walk-forward-backtest
+```
+
+`./reproduce.sh` runs the same steps without Docker (`test` or `check`).
+
 ## License
 
 Code is released under the MIT License (see `LICENSE`). Yahoo Finance, Kenneth French and NASDAQ data are not
