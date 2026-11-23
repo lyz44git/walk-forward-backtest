@@ -435,6 +435,42 @@ small marketable order on NASDAQ on these days, and the ETF results are read at 
 5. **Not measured.** The opening auction on the primary listing exchange (most of these ETFs list on NYSE Arca),
    orders larger than the displayed depth, and any other day.
 
+## Part 7. What breadth is worth (`reports/breadth/`)
+
+Parts 1 to 6 found that Sharpe ratios on 49 industries grow with the number of assets at about half the rate of independent
+bets. Part 7 asks what a wider cross-section adds. The plan is [`design/breadth_plan.md`](design/breadth_plan.md)
+(SHA-256 `a72c23ca…`), committed before any of its data were read. **Stage 1**, below, uses public long-short returns of
+published predictors, before costs. **Stage 2**, on individual stocks with stock-level costs, needs CRSP and Compustat and has
+not been run.
+
+**Data.** 165 predictors in the "clear" category of [Open Source Asset Pricing](https://www.openassetpricing.com/) (Chen and
+Zimmermann, October 2026 release, CC BY 4.0; not redistributed here). A predictor enters in the January after its paper's
+publication year, with at least 60 months of earlier returns, so nothing is used before it was public. The sample is the
+300 months from January 2001, the first month with 32 eligible predictors, to December 2025.
+
+| Predictors held (random draws, median of 1,000) | 1 | 2 | 4 | 8 | 16 | 32 | all (about 122) |
+|---|---|---|---|---|---|---|---|
+| Sharpe ratio before costs | 0.27 | 0.39 | 0.51 | 0.67 | 0.80 | 0.93 | 1.02 |
+
+1. **Published signals are not independent bets.** The log-log slope of the Sharpe ratio on the number of predictors, from 1 to
+   32, is **0.36 (95% CI 0.29 to 0.42)**. Under the rule fixed in advance it falls short of the 0.5 of independent bets.
+   It is still steeper than the 0.25 to 0.29 measured across the 49 industries in the limits analysis, which is a different
+   object and is not tested against it.
+2. **Published signals decay.** Across 162 predictors with at least 60 months on each side, the mean monthly return after
+   publication is **50%** of the mean before it (0.32% against 0.64%; median ratio 45%). McLean and Pontiff (2016) report a
+   decline of about 58% relative to the original samples, measured differently.
+3. **Learned weights pass their rule, and the audit limits what that means.** Long-only mean-variance weights, estimated on past
+   data only, reach a Sharpe ratio of **2.51 against 1.02** for equal weights (difference 1.50, 95% CI 1.07 to 2.04). A gap this
+   large called for a check, added after the result was seen ([`scripts/21b_breadth_audit.py`](scripts/21b_breadth_audit.py)):
+   - It is not look-ahead: weights made 12 months older still give 2.31.
+   - It is before costs, and 94% of the weight is in predictors built as equal-weighted portfolios of stocks, where small stocks
+     count as much as large ones and trading costs are highest.
+   - On the 22 value-weighted predictors alone, the Sharpe ratio is **0.69 against 0.44**.
+
+   This is a statement about gross returns of research portfolios. It is not evidence of a tradable strategy: Chen and Velikov
+   (2023) find that the average anomaly's expected return is about 4 bps a month after effective spreads and
+   post-publication decay.
+
 ## Part 9. Is the price right, and what does the hedge cost (`reports/pricing/`)
 
 Parts 1 to 6 trade the ETFs. Part 9 prices and hedges an option on one. Sections A and B use no market data: each is
@@ -541,6 +577,9 @@ is not the return of selling options.
   that Σ and α use only weeks completed by the signal date, and that the accounting and the selection rule follow
   the plan. `scripts/16_portfolio_optimizer.py` stops unless its full-rebalancing series equals Part 2's published
   one to 1e-12, and draws its bootstrap paths with the C++ index kernel.
+- **Breadth:** `tests/test_breadth.py` (13 tests) covers the stock panel, delisting, universe, spread estimators and stock-level
+  accounting for Stage 2, whose accounting matches `engine.portfolio`. `tests/test_breadth_factors.py` (9 tests) covers eligibility by
+  publication date, random portfolios, the slope of independent and of identical bets, and the long-only weights.
 - **Pricing and hedging:** `tests/test_pricing.py` has 13 tests: known values, parity, Greeks against numerical derivatives,
   Monte Carlo and finite differences against the closed form, the Heston limit and skew, the variance scheme's moments and
   the hedge accounting. The numbers quoted for Part 9 are checked against `reports/pricing/`.
@@ -612,6 +651,10 @@ python3 scripts/16_portfolio_optimizer.py  # six cases in parallel, about 5 min 
 # Part 6: streams about 17 GB of NASDAQ ITCH files through the C++ parser; nothing is stored
 python3 native/build.py
 python3 scripts/17_tick_costs.py
+
+# Part 7, Stage 1: downloads the public predictor returns (Stage 2 needs CRSP and Compustat)
+python3 scripts/21_breadth_factors.py --step0 && python3 scripts/21_breadth_factors.py
+python3 scripts/21b_breadth_audit.py
 
 # Part 9: pricing and hedging checks (no data), then the VIX test (downloads the public Cboe history)
 python3 scripts/18_pricing_hedging.py

@@ -81,3 +81,19 @@ def test_decay_table_splits_at_publication():
     r.loc["2010-01":, "A"] = 1.0
     row = bf.decay_table(r, pd.Series({"A": 2009})).iloc[0]
     assert row.mean_before == 2 and row.mean_after == 1 and row.months_before == 120
+
+
+def test_part_7_numbers_quoted_in_the_readme():
+    out = ROOT / "reports" / "breadth"
+    slope = pd.read_csv(out / "s1_slope.csv").iloc[0]
+    assert np.isclose(slope.slope, 0.36, atol=5e-3) and np.isclose(slope.ci_low, 0.29, atol=5e-3) and np.isclose(slope.ci_high, 0.42, atol=5e-3)
+    assert slope.reading == "below 0.5" and slope.months == 300
+    weights = pd.read_csv(out / "s2_weights.csv").iloc[0]
+    assert np.isclose(weights.learned_sharpe, 2.51, atol=5e-3) and np.isclose(weights.equal_weight_sharpe, 1.02, atol=5e-3)
+    assert np.isclose(weights.ci_low, 1.07, atol=5e-3) and np.isclose(weights.ci_high, 2.04, atol=5e-3)
+    decay = pd.read_csv(out / "s3_decay.csv").iloc[0]
+    assert decay.predictors == 162 and np.isclose(decay.ratio_of_averages, 0.50, atol=5e-3)
+    audit = pd.read_csv(out / "s2_audit.csv").set_index("item")["value"]
+    assert np.isclose(audit["learned_sharpe_weights_12_months_older"], 2.31, atol=5e-3)
+    assert np.isclose(audit["value_weighted_only_learned_sharpe"], 0.69, atol=5e-3)
+    assert np.isclose(audit["value_weighted_only_equal_weight_sharpe"], 0.44, atol=5e-3)
