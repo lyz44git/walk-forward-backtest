@@ -95,3 +95,20 @@ These notes narrow what the plan's tests can be read as showing. No test, sample
 12. **CRSP format.** Step 0 records whether returns already include delisting returns, as in the current CRSP format, or
     whether they are separate, as in the legacy format. The −30% and −55% rule applies only to performance delistings
     whose return is missing.
+
+## Recomputation in a Linux container, 2026-11-22
+
+Every part was recomputed from the local data in the repository's `python:3.13-slim` container (linux/arm64) and compared
+file by file with `reports/`. The committed files remain those of the original run.
+
+1. **Parts 1, 3, 4, 5 and the limits analysis.** Every number agrees to 1e-10 or better.
+2. **Part 6.** Both days were streamed again from NASDAQ. `summary.csv`, `etf_costs.csv` and `checks.csv` are identical
+   byte for byte.
+3. **Part 2, PPO policy.** The policies were trained again and do not reproduce exactly: a single case's net Sharpe ratio
+   moves by up to 0.007 in the second design and 0.039 in the first. No pooled comparison changes its reading. Of the 360
+   intervals in the paired and pooled tables of Parts 2 and 5, one changes side: for ETF ridge, PPO against partial
+   adjustment with a mean block of 4 weeks, the upper end moves from +0.0015 to −0.0014. This is a sensitivity row, not a
+   primary comparison. Results that do not involve the PPO policy agree as in item 1.
+4. **Three defects that only a fresh machine shows, fixed:** the target cache folder was not created; the container had no
+   `curl` for the Part 6 stream; the PPO launcher named the macOS loopback interface. The README's reproduce steps also
+   lacked the two PPO timing runs that `scripts/10_ppo_v1_evaluate.py` reads.
