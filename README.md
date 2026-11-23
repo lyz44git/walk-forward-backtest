@@ -440,8 +440,7 @@ small marketable order on NASDAQ on these days, and the ETF results are read at 
 Parts 1 to 6 found that Sharpe ratios on 49 industries grow with the number of assets at about half the rate of independent
 bets. Part 7 asks what a wider cross-section adds. The plan is [`design/breadth_plan.md`](design/breadth_plan.md)
 (SHA-256 `a72c23ca…`), committed before any of its data were read. **Stage 1**, below, uses public long-short returns of
-published predictors, before costs. **Stage 2**, on individual stocks with stock-level costs, needs CRSP and Compustat and has
-not been run.
+published predictors, before costs. **Stage 2**, further below, uses individual stocks with stock-level costs, from CRSP and Compustat.
 
 **Data.** 165 predictors in the "clear" category of [Open Source Asset Pricing](https://www.openassetpricing.com/) (Chen and
 Zimmermann, October 2026 release, CC BY 4.0; not redistributed here). A predictor enters in the January after its paper's
@@ -470,6 +469,34 @@ publication year, with at least 60 months of earlier returns, so nothing is used
    This is a statement about gross returns of research portfolios. It is not evidence of a tradable strategy: Chen and Velikov
    (2023) find that the average anomaly's expected return is about 4 bps a month after effective spreads and
    post-publication decay.
+
+### Stage 2: individual stocks, with costs
+
+**Data.** CRSP daily stock files and Compustat through WRDS, used for academic research. These licensed data are not in this
+repository; only code and aggregate tables are. The file has 81.9 million stock-days and 31,018 stocks from 1969 to 2025. After
+the plan's screens, 13,042 stocks enter the universe. The panel has 5.29 million stock-weeks, and the out-of-sample period is 2,634
+weeks from July 1975 to December 2025. Delisting returns are included. Mapping choices fixed before the fit are items 18 to 28 of
+[`design/deviations.md`](design/deviations.md).
+
+| Test under the plan | Difference in Sharpe ratio | 95% CI | Reading |
+|---|---|---|---|
+| H1 breadth: stocks minus industries, gross | +1.11 | 0.74 to 1.50 | passes |
+| H2 cost: stocks minus momentum, net | −1.27 | −1.74 to −0.84 | fails |
+| H3 information: adding accounting data, net | +0.24 | 0.16 to 0.33 | not read, because H2 failed |
+
+1. **The forecasts carry information.** Mean weekly rank IC is 0.042 for ridge and 0.048 for LightGBM, against at most 0.003 for
+   any shuffled-label placebo.
+2. **Costs remove it.** LightGBM has a gross Sharpe ratio of 1.98 and a net Sharpe ratio of −1.16. Momentum has 0.57 and −0.11.
+   LightGBM turns over about 116 times a year against 31 for momentum, and pays about 42% a year in costs against 12%.
+3. **Most of the gross result is short-term reversal.** The LightGBM score has a mean weekly rank correlation of 0.65 with one-week
+   reversal. Holding the same positions one week later cuts its gross Sharpe ratio from 4.33 to 1.55 for 1975 to 2000 and from 0.62
+   to 0.42 for 2001 to 2025.
+4. **The H1 pass comes mainly from the early period.** Stocks minus industries is 2.55 (1.66 to 3.43) for 1975 to 2000 and 0.29
+   (−0.04 to 0.61) for 2001 to 2025, so it is not established after 2001. Valuing positions at quote midpoints leaves the gross
+   result unchanged from 1993. NYSE quotes are absent before then, so closing-price bounce is not ruled out for 1975 to 1992.
+
+Items 3 and 4 come from an audit added after the results were seen and are descriptive
+([`scripts/24b_breadth_stage2_audit.py`](scripts/24b_breadth_stage2_audit.py)). No result here is a deployable strategy.
 
 ## Part 8. Would the quote have been filled (`reports/market_making/`)
 
@@ -575,6 +602,9 @@ is not the return of selling options.
 
 ## Verification
 
+- **Linux recomputation:** Parts 7, 8 and 9 were rerun in a Linux container on the same arm64 machine. Of 97 report files, 85 are
+  byte-identical, ten differ by at most 8.4e-11, and two differ only in recorded run time (`design/deviations.md`, item 33).
+  The full suite there has 127 tests passing and 2 skipped.
 - **Tests:** 30 pytest tests on synthetic data (`tests/`), plus 27 for the C++ kernels, 8 for the Part 5
   optimizer and 8 for the Part 6 parser, described below. Eight check the engine: features use no future
   prices, the target spans exactly entry → exit, purging works, pure noise gives no skill, a planted lagged
@@ -694,9 +724,15 @@ python3 scripts/16_portfolio_optimizer.py  # six cases in parallel, about 5 min 
 python3 native/build.py
 python3 scripts/17_tick_costs.py
 
-# Part 7, Stage 1: downloads the public predictor returns (Stage 2 needs CRSP and Compustat)
+# Part 7, Stage 1: downloads the public predictor returns
 python3 scripts/21_breadth_factors.py --step0 && python3 scripts/21_breadth_factors.py
 python3 scripts/21b_breadth_audit.py
+
+# Part 7, Stage 2: needs your own WRDS subscription; data stay in WRDS_DATA_DIR, outside the repository
+WRDS_USERNAME=<your_username> WRDS_DATA_DIR=<folder> python3 scripts/22_wrds_download.py
+WRDS_DATA_DIR=<folder> python3 scripts/23_breadth_step0.py
+WRDS_DATA_DIR=<folder> python3 scripts/24_breadth_stage2.py
+WRDS_DATA_DIR=<folder> python3 scripts/24b_breadth_stage2_audit.py
 
 # Part 8: streams five ITCH days (about 50 GB) through the C++ simulator; nothing is stored
 python3 scripts/20_market_making.py --step0
@@ -724,6 +760,10 @@ docker run --rm walk-forward-backtest
 
 Code is released under the MIT License (see `LICENSE`). Yahoo Finance, Kenneth French and NASDAQ data are not
 covered and are not redistributed here.
+
+**WRDS.** Wharton Research Data Services (WRDS) was used in preparing this repository's Part 7, Stage 2 study. This service and the
+data available thereon constitute valuable intellectual property and trade secrets of WRDS and/or its third-party suppliers.
+CRSP and Compustat data are used for academic research only and are not redistributed here.
 
 **Use.** This is a non-commercial research project. The data and all derived outputs in this repository are used
 for research only.
