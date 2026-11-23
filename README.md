@@ -1,5 +1,42 @@
 # It predicts. It doesn't pay.
 
+**Is a weekly machine-learning forecast of stock returns worth anything once it has to pay to trade?**
+
+On U.S. common stocks, 1975–2025, ridge and LightGBM rank next-week returns better than every shuffled-label placebo
+(rank IC 0.042–0.048, against at most 0.003). Traded every week, the LightGBM long-short portfolio has a Sharpe ratio of
+1.98 before costs and −1.16 after quoted half-spreads. Most of the forecast is one-week reversal, which published work reads as
+the return to providing liquidity. In large stocks since 2001, trading slowly cuts the spread cost from 14 to 3 bps a week and
+the return before costs from 17 to 8, and the net Sharpe ratio is 0.15 (98⅓% interval −0.30 to 0.60). This repository is the
+record of that study: weekly equity signals under trading costs, from 49 industry portfolios and 30 ETFs to 13,000 stocks and to
+tick data, with every plan written before its numbers. No result here is a deployable strategy.
+
+[![tests](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml/badge.svg)](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml)
+
+<img src="figures/stocks.png" alt="Two panels. Left: for large U.S. stocks, return before costs and spread cost in basis points per week under weekly rebalancing and under a slow buy-and-hold rule, for 1975 to 2000 and 2001 to 2025; the slow rule lowers both. Right: three net Sharpe ratio statistics for 2001 to 2025 with 95% and 98.3% intervals, all of which include zero." width="100%">
+
+**Individual stocks | What costs take, and what the tests can tell.** **a**, Mean over ridge and LightGBM of the weekly return before costs and of the spread cost, in large stocks (above the NYSE median), under weekly rebalancing into the top and bottom 20% and under the slow rule of Stage 3 (four-week signal, buy at 10%, hold to 50%); the net return, after spread and borrow costs, is printed below. 1975–2000 is descriptive. **b**, The three Stage 3 statistics with paired stationary-bootstrap intervals (thick 95%, thin 98⅓%; 50,000 draws). Source: `reports/breadth/stage3_books.csv`, `stage3_tests.csv`.
+
+## The chain of evidence
+
+| | Question | What was measured | Where |
+|---|---|---|---|
+| 1 | Is the signal real? | Rank IC 0.042–0.048 on stocks and 0.039–0.040 on industries, above every placebo | [Part 1](#part-1-results-reportsmain_resultscsv-reportsdecisioncsv), [Part 7, Stage 2](#stage-2-individual-stocks-with-costs) |
+| 2 | What is it? | Mostly one-week reversal on stocks (rank correlation 0.65) and mostly momentum on industries | [Stage 2](#stage-2-individual-stocks-with-costs), [Part 3](#part-3-where-the-cost-drag-comes-from-reportsdiagnostics-reportshorizon) |
+| 3 | Does it survive the spread? | Stocks, weekly: Sharpe 1.98 before costs, −1.16 after, at 116 times turnover a year | [Stage 2](#stage-2-individual-stocks-with-costs) |
+| 4 | Does trading slowly rescue it? | Spread cost 14 → 3 bps a week, return before costs 17 → 8; net Sharpe 0.15 (−0.30 to 0.60) | [Stage 3](#stage-3-the-same-forecasts-traded-slowly), [Part 2](#part-2-rebalancing-rules-reportsrebalancing) |
+| 5 | Why is it weaker after 2001? | Large stocks, weekly: Sharpe before costs 2.7–3.5 in 1975–2000 and 0.5–0.6 in 2001–2025; published predictors keep 50% of their return after publication | [Stage 3](#stage-3-the-same-forecasts-traded-slowly), [Stage 1](#part-7-what-breadth-is-worth-reportsbreadth) |
+| 6 | Where is the predictability? | Before costs it is largest in the smallest stocks, where it costs most: LightGBM: micro 2.14 before and −4.20 after, big 1.68 and −0.20 | [Stage 2](#stage-2-individual-stocks-with-costs) |
+| 7 | What does a wider cross-section add? | Log-log slope of the Sharpe ratio on breadth 0.25–0.36, below the 0.5 of independent bets | [Limits](#what-stands-between-this-signal-and-a-strategy), [Stage 1](#part-7-what-breadth-is-worth-reportsbreadth) |
+| 8 | And on the other side of the spread? | A simulated passive quote loses in all seven scenarios; 10 ms of latency cuts fills from 54 to 32 million shares | [Part 6](#part-6-what-the-etfs-cost-to-trade-reportstick), [Part 8](#part-8-would-the-quote-have-been-filled-reportsmarket_making) |
+| 9 | What does transferring risk cost? | Hedging error falls with the square root of rebalancing frequency (slope −0.49); implied variance exceeds realized by 96.7 (44.5 to 143.7) | [Part 9](#part-9-is-the-price-right-and-what-does-the-hedge-cost-reportspricing) |
+
+[How this compares with published work](#how-this-compares-with-published-work) · [What this study does not have](#what-this-study-does-not-have) · [Verification](#verification) · [Reproduce](#reproduce)
+
+**How the parts fit.** *Signal*: Parts 1 and 4, and the placebo of Part 7. *Cost and speed*: Parts 2, 3, 5 and 6, and Stage 3 of
+Part 7. *Breadth and era*: the limits below and Stages 1 and 2 of Part 7. *The other side of the trade*: Parts 8 and 9.
+
+## The first study: 49 industries and 30 ETFs
+
 **Can a weekly machine-learning forecast of equity returns beat plain momentum once it has to pay to trade?**
 
 On 49 U.S. industry portfolios, over 2,672 out-of-sample weeks, ridge and LightGBM rank next-week returns better
@@ -9,8 +46,6 @@ Three pre-specified attempts to close the gap (rebalancing rules including a rei
 label horizons, features beyond past prices) left it where it was. This repository is the record of that study:
 weekly equity signals under trading costs, on 30 ETFs and 49 industry portfolios, with every plan written before
 its numbers.
-
-[![tests](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml/badge.svg)](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml)
 
 <img src="figures/limits.png" alt="Two panels: net Sharpe ratio against one-way trading cost for LightGBM, ridge and 12-1 momentum on 49 industry portfolios, with the models ahead below about 2.4 to 4.0 basis points and momentum ahead above; and Sharpe ratio before costs against the number of industries in the cross-section, rising more slowly than it would for independent bets." width="100%">
 
@@ -498,6 +533,53 @@ weeks from July 1975 to December 2025. Delisting returns are included. Mapping c
 Items 3 and 4 come from an audit added after the results were seen and are descriptive
 ([`scripts/24b_breadth_stage2_audit.py`](scripts/24b_breadth_stage2_audit.py)). No result here is a deployable strategy.
 
+### Stage 3: the same forecasts, traded slowly
+
+Stage 2 rebalanced fully every week. Stage 3 holds the forecasts fixed and changes only how they are traded. Its plan is
+[`design/breadth_stage3_plan.md`](design/breadth_stage3_plan.md) (SHA-256 `c7523c7c…`), written after the Stage 2 results were
+seen and before any Stage 3 number was computed. It is a prespecified comparison on a sample already examined, not an
+independent confirmation.
+
+**Rule, fixed in advance and not tuned.** Large stocks (above the NYSE median). The signal is the mean of a stock's weekly
+percentile rank over four consecutive weeks. A stock is bought in the top 10% and held until it leaves the top 50%; shorts mirror
+this. The baseline is weekly rebalancing into the top and bottom 20% of the same stocks. Statistics use the 1,303 weeks from
+January 2001 to December 2025. Before any test was read, the code reproduced the Stage 2 weekly returns, costs and turnover with
+a largest difference of 8.9e-16.
+
+| Test (mean of ridge and LightGBM, net of costs) | Statistic | 95% interval | 98⅓% interval | Reading |
+|---|---|---|---|---|
+| T1: slow rule minus weekly rebalancing, Sharpe ratio | +0.07 | −0.19 to 0.33 | −0.25 to 0.39 | includes zero |
+| T2: Sharpe ratio under the slow rule | +0.15 | −0.22 to 0.52 | −0.30 to 0.60 | includes zero |
+| T3: T2 minus 12-1 momentum under the same rule | +0.08 | −0.27 to 0.41 | −0.35 to 0.49 | includes zero |
+
+| Per week, 2001–2025 | Return before costs (bps) | Spread cost (bps) | Net return (bps) | Turnover a year | Net Sharpe |
+|---|---|---|---|---|---|
+| Ridge, weekly 20/20 | 16.2 | 14.2 | 1.1 | 119 | 0.03 |
+| Ridge, slow rule | 7.3 | 2.3 | 4.0 | 19 | 0.13 |
+| LightGBM, weekly 20/20 | 17.7 | 13.4 | 3.4 | 113 | 0.11 |
+| LightGBM, slow rule | 8.6 | 2.7 | 4.9 | 22 | 0.16 |
+
+1. **The saving in cost is matched by the loss in return.** The slow rule removes about 80% of the spread cost and more than
+   half of the return before costs. The net return rises by 1.5 to 2.9 bps a week, and that difference is not distinguishable
+   from zero.
+2. **In large stocks since 2001, weekly rebalancing was not losing.** Its net Sharpe ratio is 0.03 and 0.11. The Stage 2 loss
+   comes from the years before 2001, when the same book paid 85 to 90 bps a week in spreads against 59 to 72 earned, and from
+   smaller stocks.
+3. **The models are not ahead of simple signals.** Under the same rule one-week reversal has a net Sharpe ratio of 0.17 and
+   12-1 momentum 0.07, against 0.13 and 0.16 for the models. In this universe the rank IC is 0.018 to 0.020 for the one-week
+   signal and 0.016 to 0.017 for the four-week signal.
+4. **The sample cannot tell a small positive return from none.** With 1,303 weeks the standard error of a Sharpe ratio is
+   about 0.20, so a true value of 0.4 would be called positive about one time in three. An interval that includes zero is not
+   evidence of no return; values up to 0.60 are compatible with the data.
+
+**Reported, not tested** (`reports/breadth/stage3_*.csv`). All 36 cells of the grid of entry, exit, signal length and universe
+are listed; the mean net Sharpe ratio of the two models is positive in 35 and ranges from −0.08 to 0.24, and no cell replaces
+the rule above. The break-even multiple of the spread cost is 2.7 to 2.8. On the 97% of traded weight with a closing quote on
+the entry day, the quoted half-spread that day was 6.1 bps against 6.2 charged. For a book of $100 million a leg the median
+order is 0.03% of the stock's daily dollar volume. With entry one trading day later the net Sharpe ratios are 0.09 and 0.13.
+Net alpha against market, size, value and momentum is 3.8% a year (t 2.0) for ridge and 3.5% (t 1.7) for LightGBM; this
+regression is not one of the plan's tests. Costs are quoted half-spreads and an assumed borrow fee, with no market impact.
+
 ## Part 8. Would the quote have been filled (`reports/market_making/`)
 
 Part 6 measured what an incoming order pays. Part 8 takes the other side: a 100-share limit order that joins the **back of the
@@ -600,11 +682,52 @@ and September 2008 lost 6,282 and 6,007, about 65 and 62 times the average month
 variance swap struck at the squared VIX, before any cost. No option quote, spread, margin or early exercise enters, so it
 is not the return of selling options.
 
+## How this compares with published work
+
+Each line sets a number measured here beside a published result. The samples, horizons and methods differ, so the comparison
+is of direction and size, and nothing here replicates those papers.
+
+| Measured here | Published |
+|---|---|
+| The stock models are mostly one-week reversal | Nagel (2012, *Review of Financial Studies*) uses reversal strategies as a proxy for the returns of liquidity providers. Gu, Kelly and Xiu (2020, *RFS*) find that machine-learning methods agree on the same dominant signals: variations on momentum, liquidity and volatility |
+| Weekly trading: Sharpe 1.98 before costs, −1.16 after | Avramov, Chordia and Goyal (2006, *Journal of Finance*): reversal profits are largest in high-turnover, low-liquidity stocks and smaller than likely transaction costs |
+| Trading slowly saves the cost and gives up the return | Novy-Marx and Velikov (2016, *RFS*): few anomalies with monthly turnover above 50% keep a significant net spread, and a buy/hold spread is the most effective mitigation. Gârleanu and Pedersen (2013, *JF*): the optimal policy trades partially toward its aim and gives more weight to signals that decay slowly |
+| Large stocks: Sharpe before costs 2.7–3.5 before 2001, 0.5–0.6 after | Chordia, Subrahmanyam and Tong (2014, *Journal of Accounting and Economics*): returns to prominent anomalies roughly halved after decimalization |
+| Published predictors keep 50% of their return | McLean and Pontiff (2016, *JF*): a decline of about 58% after publication |
+| Before costs the smallest stocks look best; after costs they are worst | Hou, Xue and Zhang (2020, *RFS*): with NYSE breakpoints and value weights 65% of 452 anomalies fail the 1.96 hurdle, and 96% of those built on trading frictions. Avramov, Cheng and Metzker (2023, *Management Science*): machine-learning profits come mainly from stocks that are hard to arbitrage and fall further with trading costs |
+| Net Sharpe 0.15, not distinguishable from zero | Chen and Velikov (2023, *Journal of Financial and Quantitative Analysis*): the average anomaly earns about 4 bps a month after effective spreads and post-publication decay. Harvey, Liu and Zhu (2016, *RFS*): a new factor should clear a t-ratio of 3.0 |
+| A passive quote loses more with 10 ms of latency | Baron, Brogaard, Hagströmer and Kirilenko (2019, *JFQA*): differences in relative latency explain much of the difference in performance among high-frequency traders |
+
+**One reading, not tested here.** Reversal (Part 7), passive quoting (Part 8) and selling variance (Part 9) are three ways of
+selling liquidity or insurance: a premium on average and large losses in stress. Nagel (2012) finds that the return to
+reversal rises with the VIX.
+
+## What this study does not have
+
+These are inputs this study lacks. They are listed as limits of the evidence, with the source of each statement.
+
+| Input | Here | Elsewhere | Source |
+|---|---|---|---|
+| Execution | Every trade pays half the quoted spread at the close | Frazzini, Israel and Moskowitz (working paper) estimate, from about $1.7 trillion of live institutional trades in large liquid stocks, costs an order of magnitude below those of academic cost models | Literature |
+| Side of the spread | Pays it | A market maker earns it, and depends on speed and fees | Part 8; Baron et al. (2019) |
+| Information | Daily prices and annual or quarterly accounts | Intraday data, analyst forecasts and other data not in prices | Literature; in Stages 2 and 3 the accounting features move the net Sharpe ratio up, descriptively |
+| Number of signals | One forecast, traded alone | Many signals combined, so that trades offset | Stage 1: the Sharpe ratio rises from 0.80 to 0.93 between 16 and 32 predictors |
+| Cost in the model | Forecast first, trade second | Trading cost inside the objective (Jensen, Kelly, Malamud and Pedersen, *RFS*) | Literature |
+| Borrow | A flat 50 bps a year, with availability not checked | Stock-by-stock borrow quotes | Assumption |
+| Feedback | One 25-year history with low power | Daily results across many live positions | The power calculation of Stage 3 |
+
+Capital is not among them. At $100 million a leg the median order is 0.03% of a stock's daily dollar volume, so for a small
+book the binding inputs are information and execution, not capacity.
+
 ## Verification
+
+- **Stage 3:** the three test statistics were recomputed with separate dense-array code that shares no function with the rule or
+  the accounting, and agree to the five decimals stored (`scripts/25b_breadth_stage3_recompute.py`). The week-by-week identity of
+  the return and cost decomposition holds to 4.4e-16.
 
 - **Linux recomputation:** Parts 7, 8 and 9 were rerun in a Linux container on the same arm64 machine. Of 97 report files, 85 are
   byte-identical, ten differ by at most 8.4e-11, and two differ only in recorded run time (`design/deviations.md`, item 33).
-  The full suite there has 127 tests passing and 2 skipped.
+  With Stage 3 added, the full suite there has 133 tests passing and 4 skipped.
 - **Tests:** 30 pytest tests on synthetic data (`tests/`), plus 27 for the C++ kernels, 8 for the Part 5
   optimizer and 8 for the Part 6 parser, described below. Eight check the engine: features use no future
   prices, the target spans exactly entry → exit, purging works, pure noise gives no skill, a planted lagged
@@ -733,6 +856,10 @@ WRDS_USERNAME=<your_username> WRDS_DATA_DIR=<folder> python3 scripts/22_wrds_dow
 WRDS_DATA_DIR=<folder> python3 scripts/23_breadth_step0.py
 WRDS_DATA_DIR=<folder> python3 scripts/24_breadth_stage2.py
 WRDS_DATA_DIR=<folder> python3 scripts/24b_breadth_stage2_audit.py
+WRDS_DATA_DIR=<folder> python3 scripts/25_breadth_stage3.py --check     # reproduces Stage 2; no Stage 3 statistic
+WRDS_DATA_DIR=<folder> python3 scripts/25_breadth_stage3.py --run       # refuses to run twice
+WRDS_DATA_DIR=<folder> python3 scripts/25b_breadth_stage3_recompute.py
+python3 figures/make_stocks.py
 
 # Part 8: streams five ITCH days (about 50 GB) through the C++ simulator; nothing is stored
 python3 scripts/20_market_making.py --step0
@@ -761,7 +888,7 @@ docker run --rm walk-forward-backtest
 Code is released under the MIT License (see `LICENSE`). Yahoo Finance, Kenneth French and NASDAQ data are not
 covered and are not redistributed here.
 
-**WRDS.** Wharton Research Data Services (WRDS) was used in preparing this repository's Part 7, Stage 2 study. This service and the
+**WRDS.** Wharton Research Data Services (WRDS) was used in preparing this repository's Part 7, Stage 2 and Stage 3 studies. This service and the
 data available thereon constitute valuable intellectual property and trade secrets of WRDS and/or its third-party suppliers.
 CRSP and Compustat data are used for academic research only and are not redistributed here.
 
