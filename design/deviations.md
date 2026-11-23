@@ -231,3 +231,10 @@ Data are used for academic research under the WRDS terms. They stay outside this
     reversal book has a gross Sharpe of 3.19 and 0.60 in the same periods. Most of the gross result is short-term reversal.
 32. **H1 by era.** Stocks minus Bridge is 2.55 (1.66 to 3.43) for 1975 to 2000 and 0.29 (−0.04 to 0.61) for 2001 to 2025. The plan's
     full-sample H1 pass stands, but it comes mainly from the earlier period and is not established after 2001.
+
+## Parts 7, 8 and 9, recomputed in Linux on 2026-11-23
+
+33. **Second platform.** All steps were rerun from the code in a `python:3.13-slim` Linux container on the same arm64 machine, with
+    the stored data mounted read-only. All 97 report files were produced. 85 are byte-identical, including every Stage 2 table and
+    every Part 8 table. Ten CSV files differ only in floating-point rounding, with a largest absolute difference of 8.4e-11. Two
+    JSON files differ only in recorded run time. No pass or fail changes. This does not test a different CPU architecture.
