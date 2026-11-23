@@ -44,8 +44,10 @@ def monthly_panel(vix, spy):
     rows = []
     for t in complete[:-1]:
         day = last_day.loc[t]
-        rows.append({"month": str(t), "date": day.date().isoformat(), "vix": vix.get(day, np.nan),
-                     "realized_next": realized.get(t + 1, np.nan)})
+        known = vix.loc[:day]                            # the latest close known on that day
+        stale = int((day - known.index[-1]).days) if len(known) else -1
+        rows.append({"month": str(t), "date": day.date().isoformat(), "vix": known.iloc[-1] if 0 <= stale <= 3 else np.nan,
+                     "vix_days_old": stale, "realized_next": realized.get(t + 1, np.nan)})
     return pd.DataFrame(rows)
 
 
@@ -68,7 +70,7 @@ def main():
     panel = monthly_panel(vix, spy)
     info = {"vix_first": str(vix.index[0].date()), "vix_last": str(vix.index[-1].date()), "spy_first": str(spy.index[0].date()),
             "spy_last": str(spy.index[-1].date()), "first_month": panel["month"].iloc[0], "last_month": panel["month"].iloc[-1],
-            "months": len(panel), "months_missing_vix": int(panel["vix"].isna().sum()),
+            "months": len(panel), "months_missing_vix": int(panel["vix"].isna().sum()), "months_using_previous_vix": int((panel["vix_days_old"] > 0).sum()),
             "months_missing_realized": int(panel["realized_next"].isna().sum()), "vix_min": float(vix.min()), "vix_max": float(vix.max())}
     (OUT / "variance_step0.json").write_text(json.dumps(info, indent=2))
     print(json.dumps(info))

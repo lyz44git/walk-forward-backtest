@@ -138,3 +138,6 @@ The plan is `design/pricing_hedging_plan.md` (SHA-256 `8041e881…`).
    error is 1.1e-3 against 1e-3 (the vega of one contract). The observed order of convergence is 1.995 to 2.003, so (b) and
    (c) are discretization error on a grid that was too coarse for the tolerance chosen. **They stay reported as failed.**
    The tolerance and the grid were not changed.
+8. **Step 0 of section C, before any difference was computed.** 405 months, January 1993 to September 2026. Cboe's file has no
+   close on two SPY month-ends (31 January 1997 and 31 December 1999). Those two months use the previous day's VIX close,
+   which was known on the date.
