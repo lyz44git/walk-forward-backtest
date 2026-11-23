@@ -143,3 +143,18 @@ def test_measures_use_the_later_midpoint(binary, tmp_path):
     later = (99.97 + 100.00) / 2                             # best bid 99.97 and best ask 100.00 at the 1 s horizon
     assert np.isclose(row.move_1s / row.w_1s, (mid - later) / mid * 1e4, atol=1e-6)
     assert np.isclose(row.realized_1s / row.w_1s, (mid - price) / mid * 1e4 - (mid - later) / mid * 1e4, atol=1e-6)
+
+
+def test_part_8_numbers_quoted_in_the_readme():
+    out = ROOT / "reports" / "market_making"
+    row = pd.read_csv(out / "test_primary.csv").set_index("sample").loc["pooled"]
+    assert row.etfs == 29 and row.blocks == 39
+    assert np.isclose(row.difference_bps, 0.042, atol=1e-3) and np.isclose(row.ci_low, -0.026, atol=1e-3) and np.isclose(row.ci_high, 0.109, atol=1e-3)
+    assert np.isclose(row.fills_realized_bps, -0.326, atol=1e-3) and np.isclose(row.market_realized_bps, -0.368, atol=1e-3)
+    strategy = pd.read_csv(out / "test_strategy.csv").set_index("scenario")
+    assert strategy.loc["base", "fills"] == 815148 and (strategy["result_usd"] < 0).all() and (strategy["result_after_fees_usd"] < 0).all()
+    shade = pd.read_csv(out / "shading.csv").set_index("scenario")
+    assert np.isclose(1 - shade.loc["shaded", "mean_abs_position"] / shade.loc["base", "mean_abs_position"], 0.80, atol=0.01)
+    assert np.isclose(1 - shade.loc["shaded", "half_hour_sd_usd"] / shade.loc["base", "half_hour_sd_usd"], 0.32, atol=0.01)
+    assert np.isclose(1 - shade.loc["shaded", "fill_shares"] / shade.loc["base", "fill_shares"], 0.39, atol=0.01)
+    assert (pd.read_csv(out / "test_ledger.csv").drop(columns=["day", "rows"]).to_numpy() == 0).all()

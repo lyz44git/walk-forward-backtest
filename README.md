@@ -471,6 +471,45 @@ publication year, with at least 60 months of earlier returns, so nothing is used
    (2023) find that the average anomaly's expected return is about 4 bps a month after effective spreads and
    post-publication decay.
 
+## Part 8. Would the quote have been filled (`reports/market_making/`)
+
+Part 6 measured what an incoming order pays. Part 8 takes the other side: a 100-share limit order that joins the **back of the
+queue** at NASDAQ's best bid or ask. A C++ simulator ([`native/mm_sim.cpp`](native/mm_sim.cpp)) replays every ITCH message and
+tracks which displayed orders are ahead of the simulated one by order reference. It is filled only when an order behind it, or at
+a worse price, is executed. Latency is 1 ms, the position limit is 500 shares, and positions are closed at 15:55. The plan is
+[`design/market_making_plan.md`](design/market_making_plan.md) (SHA-256 `6142bd33…`), committed before the test days were read.
+
+**Data.** 8 and 9 December 2025, already seen in Part 6, were used only to build and debug. The test ran once on **10, 11 and 12
+December 2025**, which this project had never parsed: 29 of the 30 ETFs (SHY had too few fills on the development days), 815,148
+simulated fills. On all five days an independent ledger rebuilt from the list of fills matches the simulator's cash, position and
+share totals to the cent.
+
+| Five-minute measures, bps, mean over 29 ETFs | Fills at the back of the queue | All displayed executions at the best price |
+|---|---|---|
+| Move against the resting order | 0.99 | 1.04 |
+| **Realized half-spread** | **−0.33** | **−0.37** |
+
+| Test (fixed in advance) | Estimate | 95% CI | Reading |
+|---|---|---|---|
+| **Realized half-spread, fills minus all executions** | **+0.04 bps** | **−0.03 to +0.11** | **Not more adversely selected** |
+
+1. **The expected penalty for being last in the queue is not detected.** The plan expected fills at the back to do worse than the
+   average execution. The estimate has the other sign and its interval includes zero. The sign is positive in all seven
+   scenarios of latency and hidden liquidity (+0.02 to +0.13), and for 20 of the 29 ETFs. Three days from one week cannot
+   establish more than that.
+2. **Resting orders lose after the price move, on either measure.** Both realized half-spreads are negative: within five minutes
+   the midpoint moves by more than the half-spread earned.
+3. **Latency matters more than the fill rule.** From 0 to 10 ms, filled shares fall from 54.2 to 31.8 million and the loss per dollar
+   traded rises from 0.06 to 0.14 bps. Changing the treatment of hidden liquidity moves filled shares by about 4%.
+4. **Leaning against inventory.** Quoting one tick behind on the side that would add to the position cuts the mean absolute position
+   by 80% (254 to 50 shares) and the standard deviation of the half-hourly result by 32%, at the cost of 39% fewer filled shares.
+   A lower position is what the rule does by construction; the estimate of interest is that cost.
+5. **No scenario makes money.** The result is negative in all seven, with and without the assumed fee schedule (a rebate of
+   $0.0020 a share for adding liquidity and a fee of $0.0030 for the closing trade). NASDAQ's actual tiers are not modeled.
+
+**What this cannot show.** The simulated order does not affect anyone else's behavior, sees one venue, is small, and covers one week.
+It is a measurement of queue position and selection, not a trading result.
+
 ## Part 9. Is the price right, and what does the hedge cost (`reports/pricing/`)
 
 Parts 1 to 6 trade the ETFs. Part 9 prices and hedges an option on one. Sections A and B use no market data: each is
@@ -580,6 +619,9 @@ is not the return of selling options.
 - **Breadth:** `tests/test_breadth.py` (13 tests) covers the stock panel, delisting, universe, spread estimators and stock-level
   accounting for Stage 2, whose accounting matches `engine.portfolio`. `tests/test_breadth_factors.py` (9 tests) covers eligibility by
   publication date, random portfolios, the slope of independent and of identical bets, and the long-only weights.
+- **Market-making simulator:** `tests/test_market_making.py` has 11 tests on message streams built by hand: orders ahead and behind,
+  partial fills, replaced orders, executions through the price, latency, the position limit, hidden liquidity, shaded quotes and the
+  measures. On each real day an independent ledger reconciles the simulator's cash, position and shares to the cent.
 - **Pricing and hedging:** `tests/test_pricing.py` has 13 tests: known values, parity, Greeks against numerical derivatives,
   Monte Carlo and finite differences against the closed form, the Heston limit and skew, the variance scheme's moments and
   the hedge accounting. The numbers quoted for Part 9 are checked against `reports/pricing/`.
@@ -655,6 +697,10 @@ python3 scripts/17_tick_costs.py
 # Part 7, Stage 1: downloads the public predictor returns (Stage 2 needs CRSP and Compustat)
 python3 scripts/21_breadth_factors.py --step0 && python3 scripts/21_breadth_factors.py
 python3 scripts/21b_breadth_audit.py
+
+# Part 8: streams five ITCH days (about 50 GB) through the C++ simulator; nothing is stored
+python3 scripts/20_market_making.py --step0
+python3 scripts/20_market_making.py --test
 
 # Part 9: pricing and hedging checks (no data), then the VIX test (downloads the public Cboe history)
 python3 scripts/18_pricing_hedging.py
