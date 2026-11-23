@@ -1,0 +1,2 @@
+months,equal_weight_sharpe,learned_sharpe,difference,ci_low,ci_high,share_above_zero,mean_predictors_held,months_without_positive_mean
+300,1.0161774748712795,2.5119566124381065,1.495779137566827,1.066453035050683,2.0430746414482277,1.0,62.35333333333333,0

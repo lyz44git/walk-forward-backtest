@@ -176,3 +176,8 @@ The plan is `design/market_making_plan.md` (SHA-256 `6142bd33…`).
     months. A month with no positive mean uses equal weights and is counted.
 16. **S3.** "Before" is through December of the publication year and "after" is from the next January, for predictors with at
     least 60 months on each side. It reports the ratio of average returns and the median of the individual ratios.
+17. **Audit of S2, added after its result was seen; descriptive** (`scripts/21b_breadth_audit.py`). Learned weights have a Sharpe ratio
+    of 2.51 against 1.02 for equal weights, before costs, which passes the reading rule. Such a gap called for a check. It is not
+    look-ahead: weights made 12 months older still give 2.31. It sits where costs are highest: 94% of the average weight is in
+    predictors built as equal-weighted portfolios of stocks. On the 22 value-weighted predictors alone the Sharpe ratio is 0.69
+    against 0.44. The S2 reading stands as a statement about gross returns and is not evidence of a tradable result.
