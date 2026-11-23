@@ -238,3 +238,14 @@ Data are used for academic research under the WRDS terms. They stay outside this
     the stored data mounted read-only. All 97 report files were produced. 85 are byte-identical, including every Stage 2 table and
     every Part 8 table. Ten CSV files differ only in floating-point rounding, with a largest absolute difference of 8.4e-11. Two
     JSON files differ only in recorded run time. No pass or fail changes. This does not test a different CPU architecture.
+
+## Part 7, Stage 3 (`design/breadth_stage3_plan.md`, SHA-256 `c7523c7c…`), details fixed in the code before the run
+
+34. **Details the plan left open.** The 20-day mean dollar volume needs at least 10 days. The entry-day quoted half-spread takes the
+    same 1 and 200 bps limits as the charge. A missing quote in the midpoint valuation leaves that end at the closing price, as in
+    the Stage 2 audit. A week with fewer than two ranked stocks holds nothing. The grid is also reported for momentum.
+35. **Run.** The mechanical check reproduced the Stage 2 weekly gross, cost, borrow, net, turnover and names of ridge, LightGBM and
+    momentum with a largest difference of 8.9e-16, and the big-group table to its four stored decimals. The first attempt stopped on a
+    JSON type error in writing that check, before any Stage 3 statistic existed. The full run was made once.
+36. **Independent recomputation.** `scripts/25b_breadth_stage3_recompute.py` rebuilds the five books with separate dense-array code.
+    T1, T2 and T3 agree with the reported values to the five decimals stored.

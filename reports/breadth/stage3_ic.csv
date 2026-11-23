@@ -1,0 +1,5 @@
+model,signal_weeks,mean_rank_ic,weeks
+ridge,1,0.01808,1303
+ridge,4,0.01554,1303
+lgbm,1,0.01973,1303
+lgbm,4,0.01734,1303

@@ -1,0 +1,9 @@
+{
+ "plan_sha256": "c7523c7c6708a4ab386166ef00a38a7038475bd9cfe7199625028e22fa4f5e54",
+ "weeks": 1303,
+ "first_signal": "2001-01-05",
+ "last_signal": "2025-12-19",
+ "bootstrap_draws": 50000,
+ "largest_weekly_identity_error": 4.440892098500626e-16,
+ "seconds": 76
+}

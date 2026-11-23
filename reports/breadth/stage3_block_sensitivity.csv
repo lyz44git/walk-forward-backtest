@@ -1,0 +1,10 @@
+mean_block,test,stat,ci95_low,ci95_high,ci98_33_low,ci98_33_high,reading
+8,"T1 rule: primary minus 20/20 weekly, net Sharpe, mean of two models",0.07449,-0.19042,0.32950,-0.24835,0.38795,includes zero
+8,"T2 left: net Sharpe under the primary rule, mean of two models",0.14575,-0.22471,0.51788,-0.30457,0.60088,includes zero
+8,T3 momentum: T2 minus 12-1 momentum under the same rule,0.07819,-0.27278,0.40971,-0.35295,0.48522,includes zero
+4,"T1 rule: primary minus 20/20 weekly, net Sharpe, mean of two models",0.07449,-0.18081,0.32761,-0.23748,0.38188,
+4,"T2 left: net Sharpe under the primary rule, mean of two models",0.14575,-0.22193,0.51684,-0.30682,0.59879,
+4,T3 momentum: T2 minus 12-1 momentum under the same rule,0.07819,-0.27525,0.42176,-0.35280,0.50465,
+16,"T1 rule: primary minus 20/20 weekly, net Sharpe, mean of two models",0.07449,-0.20475,0.34431,-0.26723,0.40595,
+16,"T2 left: net Sharpe under the primary rule, mean of two models",0.14575,-0.22712,0.51201,-0.30285,0.59329,
+16,T3 momentum: T2 minus 12-1 momentum under the same rule,0.07819,-0.27107,0.39091,-0.35583,0.46060,

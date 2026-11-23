@@ -1,0 +1,9 @@
+arm,series,alpha_year,alpha_t,weeks
+ridge,gross,0.0554,2.8373,1303
+ridge,net,0.0382,1.9760,1303
+lgbm,gross,0.0543,2.6417,1303
+lgbm,net,0.0353,1.7339,1303
+momentum,gross,-0.0126,-0.6936,1303
+momentum,net,-0.0255,-1.4001,1303
+reversal,gross,0.0471,2.0154,1303
+reversal,net,0.0136,0.5885,1303

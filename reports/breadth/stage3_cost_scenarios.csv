@@ -1,0 +1,9 @@
+arm,rule,break_even_spread_multiple,net_sharpe,net_sharpe_spread_x0.5,net_sharpe_spread_x2,net_sharpe_borrow_200bps
+ridge,20/20 weekly,1.0764,0.0341,0.2571,-0.4089,-0.0567
+ridge,primary,2.6936,0.1285,0.1664,0.0527,0.0352
+lgbm,20/20 weekly,1.2542,0.1085,0.3217,-0.3167,0.0164
+lgbm,primary,2.8316,0.1630,0.2073,0.0740,0.0673
+momentum,20/20 weekly,1.7425,0.0758,0.1268,-0.0263,0.0049
+momentum,primary,2.6529,0.0676,0.0880,0.0267,-0.0110
+reversal,20/20 weekly,0.8238,-0.1148,0.2121,-0.7482,-0.2104
+reversal,primary,1.8702,0.1676,0.2640,-0.0250,0.0660
