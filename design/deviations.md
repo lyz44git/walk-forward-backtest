@@ -50,3 +50,22 @@ Sharpe ratio equals momentum's, by linear interpolation between the grid costs o
 Sharpe ratio before costs on 200 random subsets of the assets at each subset size (seed 0). The full-set value is
 checked against `reports/main_results.csv`. No test is attached to either, and the breadth result is not an
 estimate of what a larger universe of single stocks would give.
+
+## Part 7, details fixed on 2026-11-22 while writing the code, before any data for this part were downloaded
+
+The plan is `design/breadth_plan.md` (SHA-256 `a72c23ca…`).
+
+1. **Delisting code.** The rule for a missing delisting return needs to know which delistings are for performance, so the
+   panel also carries `dlstcd`. Performance delistings are code 500 and codes 520 to 584.
+2. **Missing cost.** A stock with no spread estimate at the signal date is charged the 200 bps cap.
+3. **Leg size and turnover.** Both follow `engine.portfolio`: each leg holds the rounded 20% of assets, at least one, and
+   turnover is the sum of absolute weight changes against drifted weights.
+4. **A stock that stops trading while held.** Its missing weekly return counts as zero, and the position is closed the
+   next week at the cap unless a cost estimate exists. Delisting returns are already in the return series.
+5. **Primary cost changed before any data were read.** The plan's primary cost was the Abdi and Ranaldo estimator from daily
+   high, low and close. A simulation with 1.5% daily volatility showed that this estimator cannot measure small spreads: a true
+   half-spread of 2 to 10 bps is reported as 13 to 14 bps (63-day window), or as about 30 bps with two-day estimates clipped at
+   zero, while spreads of 50 bps and above are recovered. That would overcharge liquid stocks and bias H2 against the
+   models. The primary cost is now half the mean closing quoted spread over the previous 21 trading days, using the
+   estimator (63-day mean of the two-day terms, negative mean set to zero) only where quotes are unavailable. The
+   estimator-only cost is reported as a scenario, and the share of stock-weeks using each source is reported.
