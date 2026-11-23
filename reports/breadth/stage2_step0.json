@@ -1,0 +1,27 @@
+{
+ "crsp_format": "current (CIZ, crsp.dsf_v2); delisting returns are separate (crsp.stkdelists)",
+ "daily_rows": 81904684,
+ "stocks": 31018,
+ "first_date": "1969-01-02",
+ "last_date": "2025-12-31",
+ "weeks": 2973,
+ "first_out_of_sample_signal": "1975-07-03",
+ "universe_stock_weeks": 5636451,
+ "stocks_ever_in_universe": 13042,
+ "panel_rows": 5290563,
+ "panel_rows_with_return": 5289129,
+ "delisting": {
+  "events": 29833,
+  "placed": 25574,
+  "not_in_panel": 4259,
+  "on_same_day": 25558,
+  "gap_over_10_days": 16,
+  "performance": 10204,
+  "performance_return_missing_filled": 2754,
+  "code_from_legacy": 29118,
+  "code_mapped": 715,
+  "mapping_agrees_with_legacy": 1.0
+ },
+ "seconds_one_lightgbm_fit": 4.3,
+ "refits_13_week": 203
+}

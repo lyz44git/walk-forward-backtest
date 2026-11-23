@@ -181,3 +181,38 @@ The plan is `design/market_making_plan.md` (SHA-256 `6142bd33…`).
     look-ahead: weights made 12 months older still give 2.31. It sits where costs are highest: 94% of the average weight is in
     predictors built as equal-weighted portfolios of stocks, which are 87% of the predictors. On the 22 value-weighted predictors alone the Sharpe ratio is 0.69
     against 0.44. The S2 reading stands as a statement about gross returns and is not evidence of a tradable result.
+
+## Part 7, Stage 2, step 0 and details fixed on 2026-11-23, before any model was fit on CRSP
+
+Data are used for academic research under the WRDS terms. They stay outside this repository; only code and aggregates are here.
+
+18. **Format.** CRSP's current daily file (`crsp.dsf_v2`, 1969 to 2025). Its returns do not include delisting returns, which are
+    separate (`crsp.stkdelists`). The current file is used because the legacy one ends in 2024.
+19. **Common stock** (share code 10 or 11) is mapped to share type NS, subtype COM, US-incorporated and issuer ACOR or CORP.
+    NYSE, AMEX and NASDAQ are primary exchange N, A and Q.
+20. **Delisting.** Each return is placed on the stock's last row on or before the delisting date. The legacy code decides what
+    is a performance delisting; for the 715 events without one (mostly 2025) the action GDR counts as performance, except the
+    reasons the legacy file codes otherwise. That list was read from the overlap, so its agreement there is by construction.
+    4,259 events have no row in the file; none of them was ever in the universe.
+21. **Gaps.** A missing return inside a stock's listed life counts as zero in its return index. A weekly return runs from the
+    entry close to the exit close and includes a delisting in the week. A stock with no row at entry has no weekly return.
+22. **Eligibility.** Ranks are taken among universe stocks that have all features at the signal. A later missing return never
+    removes a stock from the prediction set; it is handled by the accounting rule in item 4.
+23. **Step 0 result.** 81,904,684 rows, 31,018 stocks, 2,973 weeks, first out-of-sample signal 3 July 1975, 5,290,563 stock-weeks.
+    One LightGBM fit on the full panel takes 4.3 seconds with random labels, so the 13-week refit stands.
+24. **Bridge.** Each day, value-weighted returns of the 49 Fama-French industries over the stocks in the universe at the
+    previous signal, weighted by the previous day's market value, with the SIC code on that day's row.
+25. **Accounting features (H3).** Annual Compustat. Book equity is stockholders' equity (SEQ, else CEQ + PSTK, else AT − LT) plus
+    deferred taxes (TXDITC) minus preferred stock (PSTKRV, else PSTKL, else PSTK). Book-to-market and earnings-to-price (IB) use
+    market value at the signal. Gross profitability (REVT − COGS)/AT. Operating profitability (REVT − COGS − XSGA − XINT)/book
+    equity. Asset growth AT/lag AT − 1. Accruals (IB − OANCF)/average AT, using the balance-sheet method when OANCF is missing.
+    Net share issuance is the log change of CSHO × AJEX. The report date comes from the quarterly file for the same fiscal
+    period end. A report date before the period end is treated as missing. A value older than 24 months after its period
+    end is not used. A missing feature takes the middle rank, so H3 uses the same rows as the price-only arm.
+26. **Size groups (descriptive).** Small is the NYSE 20th percentile to the median and big is above the median, both inside the
+    primary universe. Micro stocks ($5 or more, at or below the 20th percentile) are fit and traded as a separate arm.
+27. **Placebo.** Fit on rows with a known return only, since a shuffled missing target cannot be used. Mean weekly rank IC is
+    compared with each seed, by model.
+28. **Other descriptive items.** Breadth curve: 20 random orders of stocks, each week the first n eligible, n = 25, 50, 100, 200,
+    500, 1,000, gross Sharpe. Alpha: market, size, value and Fama-French daily momentum compounded over each holding week, with
+    Newey-West errors at 4 lags. Quoted-only cost scenario from 1993, a missing quote taking the cap.
