@@ -165,3 +165,14 @@ The plan is `design/market_making_plan.md` (SHA-256 `6142bd33…`).
 6. **Step 0 on the development days, before any test day was read.** All integrity checks are zero and the independent ledger
    reconciles to the cent for all 210 scenario-ETF rows on both days. SHY has fewer than 30 fills (19 and 17) and is left
    out of the test: 29 of the 30 ETFs remain (`reports/market_making/eligible_etfs.csv`).
+
+## Part 7, Stage 1, details fixed on 2026-11-22 while writing the code, before any predictor return was summarized
+
+13. **A draw** is one random order of all predictors, fixed for the whole sample. Each month holds the first k in that order that
+    are eligible and have a return, so a portfolio keeps its members and replaces one only when its data end.
+14. **k larger than the number eligible** holds all of them. The slope uses k = 1 to 32, which the sample start guarantees.
+15. **Learned weights (S2).** The highest long-only ratio of mean to volatility. Means and the Ledoit-Wolf covariance use the
+    longest window before the month in which every held predictor has a return; a predictor needs no gap in the previous 60
+    months. A month with no positive mean uses equal weights and is counted.
+16. **S3.** "Before" is through December of the publication year and "after" is from the next January, for predictors with at
+    least 60 months on each side. It reports the ratio of average returns and the median of the individual ratios.
