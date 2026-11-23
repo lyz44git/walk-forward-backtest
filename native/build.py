@@ -14,6 +14,8 @@ SOURCE = HERE / "qmb_kernels.cpp"
 LIBRARY = HERE / "build" / "libqmb_kernels.so"
 ITCH_SOURCE = HERE / "itch_book.cpp"
 ITCH_BINARY = HERE / "build" / "itch_book"
+MM_SOURCE = HERE / "mm_sim.cpp"
+MM_BINARY = HERE / "build" / "mm_sim"
 FLAGS = ["-std=c++17", "-O2", "-ffp-contract=off", "-fPIC", "-shared", "-Wall", "-Wextra", "-Wpedantic"]
 
 
@@ -34,9 +36,17 @@ def build_itch() -> Path:
     return ITCH_BINARY
 
 
+def build_mm() -> Path:
+    MM_BINARY.parent.mkdir(exist_ok=True)
+    flags = [f for f in FLAGS if f not in ("-fPIC", "-shared")]
+    subprocess.run([compiler(), *flags, str(MM_SOURCE), "-o", str(MM_BINARY)], check=True)
+    return MM_BINARY
+
+
 if __name__ == "__main__":
     try:
         print(build())
         print(build_itch())
+        print(build_mm())
     except (OSError, subprocess.CalledProcessError) as error:
         sys.exit(f"native build failed: {error}")

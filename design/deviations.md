@@ -146,3 +146,19 @@ The plan is `design/pricing_hedging_plan.md` (SHA-256 `8041e881…`).
    worst price error is 5.7e-5 (limit 1e-4) and the worst Greek error 2.6e-4 (limit 1e-3); at 3,200 steps, 1.4e-5 and 1.3e-4.
    This is a numerical check with a known answer, so a finer grid involves no selection among outcomes. The plan's result
    stands: on its 800-step grid both checks failed, and `reports/pricing/checks.csv` is unchanged.
+
+## Part 8, details fixed on 2026-11-22 while writing the code, before any test day was read
+
+The plan is `design/market_making_plan.md` (SHA-256 `6142bd33…`).
+
+1. **Priority.** Each displayed order has a sequence number. An order of ours gets the next number on arrival, so every order
+   already displayed at its price is ahead of it and every later order is behind it.
+2. **A price no longer best.** An order is cancelled and re-sent at the new best price after the latency. While the
+   cancellation is in flight the order can still be filled. A new order that would cross the opposite best quote is dropped
+   and counted, never executed as a marketable order.
+3. **Scenarios.** Seven: latency 0, 1 or 10 ms, each with the conservative and the lenient hidden-liquidity bound, and the
+   shaded quotes at 1 ms under the conservative bound. The test uses 1 ms and the conservative bound.
+4. **Midpoints** at a horizon are the last NASDAQ midpoint at or before that time. Observations with no valid midpoint (one-sided
+   or crossed book) are left out of that measure. Market executions are those at NASDAQ's best price before the message,
+   from 9:35 to 15:55, the same window as the simulated order.
+5. **Bootstrap.** If an ETF has no fill in a resampled set of blocks, it is left out of that draw's mean.
