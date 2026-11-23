@@ -9,6 +9,7 @@ Outputs (reports/breadth/): step0.json, s1_curve.csv, s1_slope.csv, s2_weights.c
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import json
+import multiprocessing
 import os
 import sys
 import urllib.request
@@ -90,7 +91,7 @@ def s1(returns, eligible, start):
     curve.to_csv(OUT / "s1_curve.csv", index=False)
     point = bf.log_slope(SLOPE_KS, curve["median_sharpe"].iloc[:len(SLOPE_KS)].astype(float))
     paths = bf.bootstrap_indices(len(r), BOOT)
-    with ProcessPoolExecutor(max_workers=12) as pool:
+    with ProcessPoolExecutor(max_workers=12, mp_context=multiprocessing.get_context("fork")) as pool:
         slopes = np.concatenate(list(pool.map(_boot, np.array_split(paths, 48))))
     valid = np.isfinite(slopes)
     low, high = np.quantile(slopes[valid], [0.025, 0.975])
