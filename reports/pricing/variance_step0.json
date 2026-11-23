@@ -1,0 +1,14 @@
+{
+  "vix_first": "1990-01-02",
+  "vix_last": "2026-11-20",
+  "spy_first": "1993-01-29",
+  "spy_last": "2026-11-06",
+  "first_month": "1993-01",
+  "last_month": "2026-09",
+  "months": 405,
+  "months_missing_vix": 0,
+  "months_using_previous_vix": 2,
+  "months_missing_realized": 0,
+  "vix_min": 9.14,
+  "vix_max": 82.69
+}

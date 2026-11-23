@@ -3,7 +3,8 @@
 Input:   data/raw/cboe/VIX_History.csv (Cboe public history); data/clean/etf_daily.parquet.
 Usage:   python3 scripts/19_variance_premium.py --step0    coverage only, no difference is computed
          python3 scripts/19_variance_premium.py            the test
-Outputs: reports/pricing/variance_step0.json, variance_monthly.csv, variance_premium.csv, variance_worst_months.csv
+Outputs: reports/pricing/variance_step0.json, variance_premium.csv, variance_worst_months.csv;
+         tmp/pricing/variance_monthly.csv (not published: it holds Cboe values)
 """
 from pathlib import Path
 import json
@@ -80,7 +81,8 @@ def main():
         raise SystemExit("step 0 failed: missing months")
     panel["implied"] = (panel["vix"] / 100) ** 2
     panel["difference"] = (panel["implied"] - panel["realized_next"]) * UNITS
-    panel.to_csv(OUT / "variance_monthly.csv", index=False)
+    (ROOT / "tmp" / "pricing").mkdir(parents=True, exist_ok=True)
+    panel.to_csv(ROOT / "tmp" / "pricing" / "variance_monthly.csv", index=False)   # holds Cboe values: not published
     periods = pd.PeriodIndex(panel["month"], freq="M")
     rows = []
     for label, mask in (("all", np.ones(len(panel), bool)), ("through_2008", periods <= SPLIT), ("after_2008", periods > SPLIT)):
@@ -90,7 +92,7 @@ def main():
                      "share_negative": float((x < 0).mean())})
     out = pd.DataFrame(rows)
     out.to_csv(OUT / "variance_premium.csv", index=False)
-    worst = panel.nsmallest(5, "difference")[["month", "vix", "realized_next", "difference"]]
+    worst = panel.nsmallest(5, "difference")[["month", "difference"]]
     worst.to_csv(OUT / "variance_worst_months.csv", index=False)
     print(out.round(3).to_string(index=False)); print(worst.round(3).to_string(index=False))
 

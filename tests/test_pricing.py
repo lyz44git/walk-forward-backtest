@@ -85,3 +85,20 @@ def test_one_rebalance_accounting():
 def test_costs_scale_with_rate_and_leland_is_monotone():
     assert pr.leland_number(2e-4, 0.2, 0.25, 63) == pytest.approx(2 * pr.leland_number(1e-4, 0.2, 0.25, 63))
     assert pr.leland_cost(100, 100, 0.04, 0.2, 0.25, 1e-4, 126) > pr.leland_cost(100, 100, 0.04, 0.2, 0.25, 1e-4, 63) > 0
+
+
+def test_part_9_numbers_quoted_in_the_readme():
+    import pandas as pd
+    out = ROOT / "reports" / "pricing"
+    checks = pd.read_csv(out / "checks.csv")
+    assert len(checks) == 10 and int(checks["passed"].sum()) == 8
+    failed = checks.loc[~checks["passed"], "worst_value"].to_numpy()
+    assert np.isclose(failed[0], 2.27e-4, atol=1e-6) and np.isclose(failed[1], 1.105e-3, atol=1e-5)
+    hedge = pd.read_csv(out / "hedge_discrete.csv").set_index("rebalances")
+    assert np.isclose(hedge.loc[13, "sd_share_of_premium"], 0.206, atol=5e-4)
+    assert np.isclose(hedge.loc[504, "sd_share_of_premium"], 0.034, atol=5e-4)
+    wrong = pd.read_csv(out / "hedge_wrong_model.csv").set_index("rebalances")
+    assert np.isclose(wrong.loc[13, "heston_error_sd"], 1.37, atol=5e-3) and np.isclose(wrong.loc[504, "heston_error_sd"], 1.00, atol=5e-3)
+    premium = pd.read_csv(out / "variance_premium.csv").set_index("period").loc["all"]
+    assert premium.months == 405 and np.isclose(premium["mean"], 96.7, atol=0.05)
+    assert np.isclose(premium.ci_low, 44.5, atol=0.05) and np.isclose(premium.ci_high, 143.7, atol=0.05)

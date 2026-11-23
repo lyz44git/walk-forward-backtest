@@ -435,6 +435,67 @@ small marketable order on NASDAQ on these days, and the ETF results are read at 
 5. **Not measured.** The opening auction on the primary listing exchange (most of these ETFs list on NYSE Arca),
    orders larger than the displayed depth, and any other day.
 
+## Part 9. Is the price right, and what does the hedge cost (`reports/pricing/`)
+
+Parts 1 to 6 trade the ETFs. Part 9 prices and hedges an option on one. Sections A and B use no market data: each is
+checked against a known result, with a tolerance fixed in advance. Section C is the one empirical test. The plan is
+[`design/pricing_hedging_plan.md`](design/pricing_hedging_plan.md) (SHA-256 `8041e881…`), committed before any of its code
+was run. Code: [`src/qmb/pricing.py`](src/qmb/pricing.py).
+
+**A. Three methods, one price.** Six European calls (strikes 90, 100, 110; maturities 0.25 and 1 year).
+
+| Check, fixed in advance | Worst value | Limit | Result |
+|---|---|---|---|
+| Black-Scholes: Monte Carlo (1,000,000 paths) against the closed form | 1.3 standard errors | 4 | Pass |
+| Black-Scholes: finite-difference price error on the 800-step grid | 2.3e-4 | 1e-4 | **Fail** |
+| Black-Scholes: observed order of convergence between grids | 1.995 | at least 1.8 | Pass |
+| Delta, gamma, vega: finite differences against the closed form | 1.1e-3 | 1e-3 | **Fail** |
+| Delta, gamma, vega: Monte Carlo against the closed form | 2.5 standard errors | 4 | Pass |
+| Heston: characteristic function collapses to Black-Scholes | 1.8e-7 | 1e-6 | Pass |
+| Heston: quadratic-exponential Monte Carlo against the characteristic function | 0.7 standard errors | 4 | Pass |
+
+The two failures are discretization error on a grid too coarse for the tolerance chosen: the error falls at order 2.00, and
+the limits were not changed afterwards. The Heston limit check also failed on the first run, because of a defect in the
+code (numpy's complex `log1p` loses small real parts); it was fixed, and the Heston prices moved by at most 1e-12
+([`design/deviations.md`](design/deviations.md)). With the plan's parameters, Heston gives an implied volatility of 23.1%,
+19.3% and 15.8% across the three strikes at three months.
+
+**B. What the hedge leaves behind.** Short a three-month at-the-money call, delta-hedged N times, 200,000 paths.
+
+| Rebalances over the option's life | 13 | 26 | 63 | 126 | 252 | 504 |
+|---|---|---|---|---|---|---|
+| Hedge error, sd as % of premium | 20.6 | 14.8 | 9.6 | 6.8 | 4.8 | 3.4 |
+| Cost of all trades at 0.6 bps, % of premium | 0.3 | 0.4 | 0.5 | 0.6 | 0.8 | 1.1 |
+| Cost of all trades at 5 bps, % of premium | 2.5 | 3.0 | 4.0 | 5.2 | 6.8 | 9.1 |
+| Error sd after 5 bps costs, % of premium | 20.8 | 14.9 | 9.8 | 7.1 | 5.4 | 4.6 |
+| Error sd if prices follow Heston, same hedge | 1.37 | 1.20 | 1.08 | 1.04 | 1.01 | 1.00 |
+| Error sd under Black-Scholes, same units | 0.92 | 0.66 | 0.43 | 0.31 | 0.22 | 0.15 |
+
+1. **The error follows theory.** Its standard deviation falls at a log-log slope of −0.49 (limit −0.55 to −0.45) and is within
+   2.4% of the Boyle-Emanuel formula at 63 rebalances. The cost of rebalancing is within 4.9% of Leland (1985) at every point.
+2. **Costs do not set the hedging frequency on this grid.** At 0.6 and at 5 bps, the standard deviation after costs is still
+   falling at 504 rebalances, while the mean cost keeps rising: more hedging buys less risk at a higher price.
+3. **The wrong model sets a floor.** If prices follow Heston and the hedge assumes constant volatility, hedging 39 times more
+   often lowers the error's standard deviation from 1.37 to 1.00, against 0.92 to 0.15 when the model is right. Trading more
+   does not remove volatility risk.
+4. **Limits.** The 0.6 bps is the half-spread of the ETFs on two days (Part 6). It applies to the underlying; the spread of the
+   option itself is not measured here.
+
+**C. Implied against realized variance.** At each month-end from January 1993 to September 2026 (405 months): the squared VIX
+minus the realized variance of SPY over the next calendar month, in squared volatility points.
+
+| Period | Months | Mean | 95% CI | Median | Months with a loss to the seller |
+|---|---|---|---|---|---|
+| **All (primary)** | **405** | **96.7** | **44.5 to 143.7** | 116.3 | 15.6% |
+| Through December 2008 | 192 | 74.0 | −37.8 to 149.8 | 105.6 | 15.6% |
+| After December 2008 | 213 | 117.1 | 49.0 to 184.6 | 121.2 | 15.5% |
+
+Under the reading rule fixed in advance, **implied variance exceeded realized variance on average**, as in Carr and Wu (2009)
+and Bollerslev, Tauchen and Zhou (2009). The premium comes with severe tails: positions opened at the end of February 2020
+and September 2008 lost 6,282 and 6,007, about 65 and 62 times the average monthly gain. This is the payoff of an idealized
+variance swap struck at the squared VIX, before any cost. No option quote, spread, margin or early exercise enters, so it
+is not the return of selling options.
+
 ## Verification
 
 - **Tests:** 30 pytest tests on synthetic data (`tests/`), plus 27 for the C++ kernels, 8 for the Part 5
@@ -478,6 +539,9 @@ small marketable order on NASDAQ on these days, and the ETF results are read at 
   that Σ and α use only weeks completed by the signal date, and that the accounting and the selection rule follow
   the plan. `scripts/16_portfolio_optimizer.py` stops unless its full-rebalancing series equals Part 2's published
   one to 1e-12, and draws its bootstrap paths with the C++ index kernel.
+- **Pricing and hedging:** `tests/test_pricing.py` has 13 tests: known values, parity, Greeks against numerical derivatives,
+  Monte Carlo and finite differences against the closed form, the Heston limit and skew, the variance scheme's moments and
+  the hedge accounting. The numbers quoted for Part 9 are checked against `reports/pricing/`.
 - **ITCH parser:** `tests/test_itch.py` builds message streams byte by byte from the ITCH 5.0 specification and
   checks the book, the signs, the time-weighted spread and depth, the one-second midpoint grid, a locked book, the
   failure checks and the cost arithmetic. On both sample days every message the parser reads had its specified
@@ -546,6 +610,10 @@ python3 scripts/16_portfolio_optimizer.py  # six cases in parallel, about 5 min 
 # Part 6: streams about 17 GB of NASDAQ ITCH files through the C++ parser; nothing is stored
 python3 native/build.py
 python3 scripts/17_tick_costs.py
+
+# Part 9: pricing and hedging checks (no data), then the VIX test (downloads the public Cboe history)
+python3 scripts/18_pricing_hedging.py
+python3 scripts/19_variance_premium.py --step0 && python3 scripts/19_variance_premium.py
 ```
 
 Raw data are not redistributed: Yahoo data are for personal use, the Ken French files can be downloaded

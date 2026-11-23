@@ -1,0 +1,11 @@
+check,worst_value,limit,passed
+A. Black-Scholes price: Monte Carlo within 4 se,1.3183524729397953,4,True
+A. Black-Scholes price: finite-difference error at 800 steps,0.0002270438977722833,0.0001,False
+A. Black-Scholes price: lowest observed order between grids,1.9950793175887382,1.8,True
+A. Greeks: largest finite-difference error,0.0011050613503371665,0.001,False
+A. Greeks: Monte Carlo within 4 se,2.460966818318228,4,True
+A. Heston: characteristic function collapses to Black-Scholes,1.7631295179398876e-07,1e-06,True
+A. Heston: Monte Carlo within 4 se,0.6574409025894865,4,True
+B1. Slope of log hedge-error sd on log rebalances,-0.48994890755265785,-0.55 to -0.45,True
+B1. Level at 63 rebalances against the formula,0.02447559547467615,0.1,True
+"B2. Mean rebalancing cost against Leland, where his number is below one",0.04897289140446299,0.15,True
