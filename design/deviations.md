@@ -209,6 +209,7 @@ Data are used for academic research under the WRDS terms. They stay outside this
     Net share issuance is the log change of CSHO × AJEX. The report date comes from the quarterly file for the same fiscal
     period end. A report date before the period end is treated as missing. A value older than 24 months after its period
     end is not used. A missing feature takes the middle rank, so H3 uses the same rows as the price-only arm.
+    Book equity at or below zero is treated as missing, for book-to-market and operating profitability.
 26. **Size groups (descriptive).** Small is the NYSE 20th percentile to the median and big is above the median, both inside the
     primary universe. Micro stocks ($5 or more, at or below the 20th percentile) are fit and traded as a separate arm.
 27. **Placebo.** Fit on rows with a known return only, since a shuffled missing target cannot be used. Mean weekly rank IC is

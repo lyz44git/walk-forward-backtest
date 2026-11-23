@@ -55,3 +55,16 @@ def test_size_groups_use_nyse_breakpoints_and_the_price_screen():
     assert 12 not in out.index                                      # below $5
     assert out.loc[11, "group"] == "micro" and out.loc[1, "group"] == "micro"
     assert out.loc[5, "group"] == "small" and out.loc[10, "group"] == "big"
+
+
+def test_accounting_rank_is_point_in_time_and_missing_is_middle():
+    sched = pd.DataFrame({"signal": pd.to_datetime(["2020-03-06", "2020-06-05"])})
+    index = pd.MultiIndex.from_product([[0, 1], [1, 2]], names=["week", "asset"])
+    members = pd.DataFrame({"week": [0, 0, 1, 1], "permno": [1, 2, 1, 2], "size": [1000.0] * 4})
+    accounts = pd.DataFrame({"permno": [1, 2], "datadate": pd.to_datetime(["2019-12-31"] * 2),
+                             "available": pd.to_datetime(["2020-04-01", "2020-04-01"]), "be": [1.0, 2.0],
+                             "ib": [1.0, 2.0], "gp": [1.0, 2.0], "op": [1.0, 2.0], "ag": [1.0, 2.0],
+                             "accruals": [1.0, 2.0], "nsi": [1.0, 2.0]})
+    out = s2.accounting_features(index, members, sched, accounts)
+    assert (out.loc[0] == 0).all().all()                            # not yet reported at the first signal
+    assert out.loc[(1, 2), "bm"] > out.loc[(1, 1), "bm"]

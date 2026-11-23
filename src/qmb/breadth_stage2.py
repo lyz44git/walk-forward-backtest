@@ -144,6 +144,62 @@ def weekly_returns(live: pd.DataFrame, carried: pd.DataFrame, sched: pd.DataFram
     return pd.DataFrame(carried.reindex(exit_).to_numpy() / start - 1.0, index=range(len(sched)), columns=live.columns)
 
 
+def accounting_table(root: Path) -> pd.DataFrame:
+    """One row per stock and fiscal year with the plan's accounting inputs and the first date each is usable."""
+    f = pd.read_parquet(root / "funda.parquet")
+    for col in f.columns.difference(["gvkey", "datadate"]):
+        f[col] = pd.to_numeric(f[col], errors="coerce")
+    f["datadate"] = pd.to_datetime(f["datadate"])
+    f = f.sort_values(["gvkey", "datadate"]).drop_duplicates(["gvkey", "datadate"], keep="last").reset_index(drop=True)
+    preferred = f["pstkrv"].fillna(f["pstkl"]).fillna(f["pstk"]).fillna(0.0)
+    equity = f["seq"].fillna(f["ceq"] + f["pstk"]).fillna(f["at"] - f["lt"])
+    f["be"] = (equity + f["txditc"].fillna(0.0) - preferred)
+    f["be"] = f["be"].where(f["be"] > 0)
+    previous = f.groupby("gvkey")[["datadate", "at", "act", "che", "lct", "dlc", "txp", "csho", "ajex"]].shift(1)
+    gap = (f["datadate"] - previous["datadate"]).dt.days
+    previous = previous.where(gap.between(300, 430))
+    average_assets = ((f["at"] + previous["at"]) / 2.0).where(lambda v: v > 0)
+    balance_sheet = ((f["act"] - previous["act"]) - (f["che"] - previous["che"]) - (f["lct"] - previous["lct"])
+                     + (f["dlc"].fillna(0.0) - previous["dlc"].fillna(0.0))
+                     + (f["txp"].fillna(0.0) - previous["txp"].fillna(0.0)) - f["dp"].fillna(0.0))
+    assets = f["at"].where(f["at"] > 0)
+    f["gp"] = (f["revt"] - f["cogs"]) / assets
+    f["op"] = (f["revt"] - f["cogs"] - f["xsga"].fillna(0.0) - f["xint"].fillna(0.0)) / f["be"]
+    f["ag"] = f["at"] / previous["at"].where(previous["at"] > 0) - 1.0
+    f["accruals"] = (f["ib"] - f["oancf"]).fillna(balance_sheet) / average_assets
+    adjusted, adjusted_previous = f["csho"] * f["ajex"], previous["csho"] * previous["ajex"]
+    f["nsi"] = np.log(adjusted.where(adjusted > 0) / adjusted_previous.where(adjusted_previous > 0))
+    q = pd.read_parquet(root / "fundq.parquet", columns=["gvkey", "datadate", "rdq"]).dropna(subset=["rdq"])
+    q["datadate"], q["rdq"] = pd.to_datetime(q["datadate"]), pd.to_datetime(q["rdq"])
+    f = f.merge(q.drop_duplicates(["gvkey", "datadate"]), on=["gvkey", "datadate"], how="left")
+    f["rdq"] = f["rdq"].where(f["rdq"] >= f["datadate"])
+    f["available"] = breadth.available_from(f["rdq"], f["datadate"]).to_numpy()
+    links = pd.read_parquet(root / "ccm_links.parquet")
+    links["permno"] = links["permno"].astype(int)
+    keep = ["gvkey", "datadate", "available", "be", "ib", "gp", "op", "ag", "accruals", "nsi"]
+    out = breadth.link_compustat(f[keep], links).sort_values(["permno", "available", "datadate"])
+    return out.drop_duplicates(["permno", "available"], keep="last").reset_index(drop=True)
+
+
+def accounting_features(index: pd.MultiIndex, members: pd.DataFrame, sched: pd.DataFrame,
+                        accounts: pd.DataFrame) -> pd.DataFrame:
+    """Weekly ranks of the seven accounting features for the given (week, asset) rows; a missing value is the middle."""
+    rows = pd.DataFrame({"week": index.get_level_values(0), "permno": index.get_level_values(1).astype(int)})
+    rows = rows.merge(members[["week", "permno", "size"]], on=["week", "permno"], how="left")
+    rows["signal"] = pd.DatetimeIndex(sched["signal"]).to_numpy()[rows["week"].to_numpy()]
+    rows["row"] = np.arange(len(rows))
+    merged = pd.merge_asof(rows.sort_values("signal"), accounts.sort_values("available"), left_on="signal",
+                           right_on="available", by="permno", direction="backward").sort_values("row")
+    fresh = merged["signal"] <= merged["datadate"] + pd.DateOffset(months=24)
+    market = merged["size"].to_numpy() / 1000.0                 # CRSP thousands to Compustat millions
+    raw = pd.DataFrame({"bm": merged["be"].to_numpy() / market, "ep": merged["ib"].to_numpy() / market,
+                        "gp": merged["gp"].to_numpy(), "op": merged["op"].to_numpy(), "ag": merged["ag"].to_numpy(),
+                        "accruals": merged["accruals"].to_numpy(), "nsi": merged["nsi"].to_numpy()}, index=index)
+    raw = raw.where(pd.DataFrame({c: fresh.to_numpy() for c in raw.columns}, index=index)).replace([np.inf, -np.inf], np.nan)
+    grouped = raw.groupby(level=0)
+    return (((grouped.rank() - 0.5).div(grouped.transform("count")) - 0.5).fillna(0.0))
+
+
 def stock_panel(members: pd.DataFrame, features: dict[str, pd.DataFrame], returns: pd.DataFrame,
                 sched: pd.DataFrame) -> engine.Panel:
     """Ranks among stocks in the universe with every feature at the signal. A later missing return never removes a row."""
