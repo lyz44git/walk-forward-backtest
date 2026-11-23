@@ -69,3 +69,29 @@ The plan is `design/breadth_plan.md` (SHA-256 `a72c23ca…`).
    models. The primary cost is now half the mean closing quoted spread over the previous 21 trading days, using the
    estimator (63-day mean of the two-day terms, negative mean set to zero) only where quotes are unavailable. The
    estimator-only cost is reported as a scenario, and the share of stock-weeks using each source is reported.
+
+## Part 7, clarified in review on 2026-11-22, before any data for this part were downloaded
+
+These notes narrow what the plan's tests can be read as showing. No test, sample, model or cost rule is changed.
+
+6. **What H1 can show.** The Stocks arm weights stocks equally; the Bridge arm trades 49 value-weighted industries. The
+   two differ in aggregation, weighting, information inside an industry and the number of positions. A pass means that
+   the stock-level implementation of this forecast earns more before costs than this industry implementation of the same
+   securities. It does not estimate the effect of the number of independent bets. The breadth curve on random subsets
+   of stocks, already listed as descriptive, shows how the result varies with the number of positions.
+7. **Reading of H2 corrected.** The plan's outcome table reads "H1 passes, H2 fails" as execution cost standing between
+   the signal and a strategy. H2 compares the models with momentum on the same stocks after costs, so it can also fail
+   because the models have no advantage over momentum before costs. The reading is replaced by: the models do not beat
+   stock momentum after costs. To show why, these are reported for the Stocks and Momentum arms, as description: Sharpe
+   before costs, turnover, cost a year, Sharpe after costs, and the paired difference before costs.
+8. **The placebo is a gate, not a test.** With 3 LightGBM seeds and 20 ridge seeds, exceeding every placebo seed
+   corresponds at best to an empirical p-value of 0.25 and 0.048. It screens for leakage and is not reported as
+   significance.
+9. **An interval that includes zero.** Its upper end is reported as the largest gain the data do not rule out.
+10. **Stage 1 slope.** If the median Sharpe ratio is not positive at any k from 1 to 32, the log-log slope is not
+    computed and S1 is reported as not estimable.
+11. **Cost sources.** The share of stock-weeks priced from quotes, from the range estimator and at the cap is reported by
+    decade and exchange, by count and weighted by dollar volume.
+12. **CRSP format.** Step 0 records whether returns already include delisting returns, as in the current CRSP format, or
+    whether they are separate, as in the legacy format. The −30% and −55% rule applies only to performance delistings
+    whose return is missing.
