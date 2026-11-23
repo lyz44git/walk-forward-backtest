@@ -772,6 +772,9 @@ book the binding inputs are information and execution, not capacity.
 - **Breadth:** `tests/test_breadth.py` (13 tests) covers the stock panel, delisting, universe, spread estimators and stock-level
   accounting for Stage 2, whose accounting matches `engine.portfolio`. `tests/test_breadth_factors.py` (9 tests) covers eligibility by
   publication date, random portfolios, the slope of independent and of identical bets, and the long-only weights.
+- **Slow trading (Stage 3):** `tests/test_breadth_stage3.py` has 8 tests: ranks and ties, the four-week signal and its restart
+  after a gap, entry at the buy threshold and exit only past the hold threshold, the sale of a stock without a signal, equality with
+  the Stage 2 book when the band is closed, a flip charged on twice the weight, and a trade log that matches the accounting.
 - **Market-making simulator:** `tests/test_market_making.py` has 11 tests on message streams built by hand: orders ahead and behind,
   partial fills, replaced orders, executions through the price, latency, the position limit, hidden liquidity, shaded quotes and the
   measures. On each real day an independent ledger reconciles the simulator's cash, position and shares to the cent.
@@ -905,20 +908,25 @@ were led by the author.
 ```
 design/             preregistration.json and deviations.md (Part 1); rebalancing_v2_plan.md, rebalancing_v1_* (Part 2);
                     label_horizon_plan.md (Part 3); nonprice_features_plan.md (Part 4); portfolio_optimizer_plan.md (Part 5);
-                    tick_costs_plan.md (Part 6)
+                    tick_costs_plan.md (Part 6); breadth_plan.md and breadth_stage3_plan.md (Part 7); the plans of Parts 8 and 9
 src/qmb/            data.py (loaders), engine.py (schedule, features, walk-forward, portfolios), stats.py (metrics),
-                    nonprice.py (Part 4 features), attribution.py (factor regressions)
+                    nonprice.py (Part 4 features), attribution.py (factor regressions); breadth.py, breadth_factors.py,
+                    breadth_stage2.py, breadth_stage3.py (Part 7); pricing.py (Part 9)
 src/qmb/rebalance/  cases.py (targets), env.py (accounting, simulator), rules.py (rank buffer, smoothing), ppo.py, splits.py,
                     optimizer.py (Part 5: Ledoit–Wolf, weekly convex problem)
 native/             qmb_kernels.cpp (stationary bootstrap, portfolio accounting; C++17, C ABI), build.py; bindings in src/qmb/native.py;
-                    itch_book.cpp (Part 6: NASDAQ ITCH 5.0 parser and order book)
+                    itch_book.cpp (Part 6: NASDAQ ITCH 5.0 parser and order book); mm_sim.cpp (Part 8: market-making simulator)
 scripts/            01 download · 02 data checks · 03 backtests + robustness · 04 placebo · 05 figures · 06 recompute check
                     07 targets · 08 PPO training · 09 rebalancing rules · 10 first-design evaluation
                     11 signal diagnostics · 12 label horizons · 13 non-price features · 14 limits
                     15 C++ kernels: parity and timing · 16 portfolio optimizer (Part 5) · 17 tick costs (Part 6)
+                    18, 18b pricing and hedging · 19 variance premium (Part 9) · 20 market making (Part 8)
+                    21, 21b published predictors · 22 WRDS download · 23, 24, 24b stocks · 25, 25b slow trading (Part 7)
 tests/              synthetic-data tests of the engine and the rebalancing rules; test_native.py checks the C++ kernels;
-                    test_optimizer.py checks the Part 5 optimizer; test_itch.py the Part 6 parser
+                    test_optimizer.py checks the Part 5 optimizer; test_itch.py the Part 6 parser; test_breadth*.py Part 7;
+                    test_market_making.py Part 8; test_pricing.py Part 9
 reports/            result tables (CSV/JSON) and figures; reports/rebalancing/ (Part 2); reports/diagnostics/, reports/horizon/ (Part 3);
-                    reports/optimizer/ (Part 5); reports/tick/ (Part 6)
+                    reports/optimizer/ (Part 5); reports/tick/ (Part 6); reports/breadth/ (Part 7); reports/market_making/ (Part 8);
+                    reports/pricing/ (Part 9)
 data/, tmp/         raw and clean data, caches, logs (git-ignored)
 ```
