@@ -512,6 +512,8 @@ python3 scripts/06_recompute_check.py   # reads reports/ only
 # Part 2
 python3 scripts/07_build_targets.py     # weekly targets of the six cases into tmp/rebalance
 pip install -r requirements-ppo.txt     # PyTorch, only for the PPO policy
+scripts/run_ppo.sh single 2>&1 | tee tmp/rebalance/ppo_single.log    # timing check: one process
+scripts/run_ppo.sh matched 2>&1 | tee tmp/rebalance/ppo_matched.log  # timing check: eight processes
 scripts/run_ppo.sh main                 # 5 seeds x 6 cases, 8 processes
 python3 scripts/09_rebalancing_rules.py # all rules, cost grid, paired intervals (about 30 s)
 python3 scripts/10_ppo_v1_evaluate.py   # first-design tables, parity check and timing

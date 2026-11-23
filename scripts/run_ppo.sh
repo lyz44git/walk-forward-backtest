@@ -8,7 +8,8 @@ export TMPDIR="$PWD/tmp/rebalance/process_tmp" MPLCONFIGDIR="$PWD/tmp/rebalance/
 PYTHON=${PYTHON:-python}
 TORCHRUN=${TORCHRUN:-torchrun}
 # Contain local Gloo communication on loopback. Override on other operating systems.
-export GLOO_SOCKET_IFNAME=${GLOO_SOCKET_IFNAME:-lo0}
+if [ "$(uname)" = Darwin ]; then default_loopback=lo0; else default_loopback=lo; fi
+export GLOO_SOCKET_IFNAME=${GLOO_SOCKET_IFNAME:-$default_loopback}
 launch=("$TORCHRUN" --nnodes=1 --node_rank=0 --master_addr=127.0.0.1
         --master_port="${MASTER_PORT:-29632}" --nproc_per_node=8)
 case "$1" in
