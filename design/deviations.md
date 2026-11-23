@@ -162,3 +162,6 @@ The plan is `design/market_making_plan.md` (SHA-256 `6142bd33…`).
    or crossed book) are left out of that measure. Market executions are those at NASDAQ's best price before the message,
    from 9:35 to 15:55, the same window as the simulated order.
 5. **Bootstrap.** If an ETF has no fill in a resampled set of blocks, it is left out of that draw's mean.
+6. **Step 0 on the development days, before any test day was read.** All integrity checks are zero and the independent ledger
+   reconciles to the cent for all 210 scenario-ETF rows on both days. SHY has fewer than 30 fills (19 and 17) and is left
+   out of the test: 29 of the 30 ETFs remain (`reports/market_making/eligible_etfs.csv`).
