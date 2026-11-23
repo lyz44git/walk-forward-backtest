@@ -112,3 +112,22 @@ file by file with `reports/`. The committed files remain those of the original r
 4. **Three defects that only a fresh machine shows, fixed:** the target cache folder was not created; the container had no
    `curl` for the Part 6 stream; the PPO launcher named the macOS loopback interface. The README's reproduce steps also
    lacked the two PPO timing runs that `scripts/10_ppo_v1_evaluate.py` reads.
+
+## Part 9, details fixed on 2026-11-22 while writing the code, before its checks were run
+
+The plan is `design/pricing_hedging_plan.md` (SHA-256 `8041e881…`).
+
+1. **Monte Carlo.** 1,000,000 paths are 500,000 antithetic pairs; standard errors are taken over pair averages. Gamma uses a
+   central difference with a bump of 1% of spot and the same draws.
+2. **Finite-difference grid.** Log price centered on the strike, half-width six standard deviations plus moneyness and drift,
+   as many time steps as space steps. The first time step is two implicit half-steps. Values at the spot, which is not a
+   node for strikes 90 and 110, come from the cubic through the four nearest nodes. Vega is a central difference of grid
+   prices with a volatility bump of 0.001 on the 800-step grid, with the grid held fixed.
+3. **"Volatility of variance near zero"** is 1e-7. The gap between Heston and Black-Scholes is first order in this
+   parameter (about 2e-4 at 1e-4), so a larger value would not test the code.
+4. **Quadratic-exponential scheme** with central weights and no martingale correction.
+5. **Hedging.** The hedge is set at time 0 and adjusted at each of the N − 1 later dates. All errors and costs are present
+   values. For Heston paths, each interval has substeps no longer than T/504.
+6. **Leland's formula** covers rebalancing only, so check B2 compares it with the cost of the N − 1 trades after the first
+   and before expiry. The cost of all trades, including setting up and closing the hedge, is reported beside it and used
+   for the error after costs. Leland's number is sqrt(8/pi) × k / (sigma × sqrt(dt)) with k the one-way cost.
