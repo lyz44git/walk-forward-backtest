@@ -1,0 +1,18 @@
+{
+  "release": "2026.10",
+  "predictors_all": 212,
+  "predictors_clear": 165,
+  "publication_years": [
+    1973,
+    2016
+  ],
+  "first_return_month": "1926-01",
+  "last_return_month": "2025-12",
+  "sample_start": "2001-01",
+  "months": 300,
+  "ever_eligible": 164,
+  "eligible_at_start": 32,
+  "eligible_min": 32,
+  "eligible_max": 162,
+  "eligible_at_end": 155
+}
