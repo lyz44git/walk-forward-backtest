@@ -131,3 +131,10 @@ The plan is `design/pricing_hedging_plan.md` (SHA-256 `8041e881…`).
 6. **Leland's formula** covers rebalancing only, so check B2 compares it with the cost of the N − 1 trades after the first
    and before expiry. The cost of all trades, including setting up and closing the hedge, is reported beside it and used
    for the error after costs. Leland's number is sqrt(8/pi) × k / (sigma × sqrt(dt)) with k the one-way cost.
+7. **First run of the checks.** Three of the ten checks failed. (a) The Heston limit check failed (6.3e-4 against 1e-6) because
+   of a code defect: numpy's complex `log1p` drops the real part of very small arguments. It was fixed, and the check then
+   passed at 1.8e-7; the Heston prices at the plan's parameters moved by at most 1.1e-12. (b) The finite-difference price error
+   at 800 steps is 2.3e-4 against a limit of 1e-4 (four of six contracts exceed it). (c) The largest finite-difference Greek
+   error is 1.1e-3 against 1e-3 (the vega of one contract). The observed order of convergence is 1.995 to 2.003, so (b) and
+   (c) are discretization error on a grid that was too coarse for the tolerance chosen. **They stay reported as failed.**
+   The tolerance and the grid were not changed.

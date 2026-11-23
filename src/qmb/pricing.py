@@ -143,6 +143,13 @@ class Heston:
     v0: float = 0.04
 
 
+def _complex_log1p(z):
+    """log(1 + z) that keeps its relative accuracy for tiny complex z, which numpy's complex log1p does not."""
+    z = np.asarray(z, dtype=complex)
+    small = np.abs(z) < 1e-5
+    return np.where(small, z - z ** 2 / 2 + z ** 3 / 3, np.log(1 + np.where(small, 0, z)))
+
+
 def heston_cf(u, S, r, T, p: Heston):
     """Characteristic function of log S_T in the formulation of Albrecher et al. (2007), written to stay accurate as xi -> 0."""
     a = u ** 2 + 1j * u
@@ -152,7 +159,7 @@ def heston_cf(u, S, r, T, p: Heston):
     minus_over_xi2 = -a / plus                            # (b - d) / xi^2
     g = p.xi ** 2 * minus_over_xi2 / plus
     decay = np.exp(-d * T)
-    log_term = np.log1p(g * (1 - decay) / (1 - g))
+    log_term = _complex_log1p(g * (1 - decay) / (1 - g))
     C = 1j * u * r * T + p.kappa * p.theta * (minus_over_xi2 * T - 2 * log_term / p.xi ** 2)
     D = minus_over_xi2 * (1 - decay) / (1 - g * decay)
     return np.exp(C + D * p.v0 + 1j * u * np.log(S))
