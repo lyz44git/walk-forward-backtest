@@ -455,7 +455,9 @@ was run. Code: [`src/qmb/pricing.py`](src/qmb/pricing.py).
 | Heston: quadratic-exponential Monte Carlo against the characteristic function | 0.7 standard errors | 4 | Pass |
 
 The two failures are discretization error on a grid too coarse for the tolerance chosen: the error falls at order 2.00, and
-the limits were not changed afterwards. The Heston limit check also failed on the first run, because of a defect in the
+the limits were not changed afterwards. A follow-up added after these results repeats both checks on finer grids with the
+same limits: at 1,600 steps the worst price error is 5.7e-5 and the worst Greek error 2.6e-4, both within the limits
+([`reports/pricing/fd_refinement.csv`](reports/pricing/fd_refinement.csv)). The Heston limit check also failed on the first run, because of a defect in the
 code (numpy's complex `log1p` loses small real parts); it was fixed, and the Heston prices moved by at most 1e-12
 ([`design/deviations.md`](design/deviations.md)). With the plan's parameters, Heston gives an implied volatility of 23.1%,
 19.3% and 15.8% across the three strikes at three months.
@@ -613,6 +615,7 @@ python3 scripts/17_tick_costs.py
 
 # Part 9: pricing and hedging checks (no data), then the VIX test (downloads the public Cboe history)
 python3 scripts/18_pricing_hedging.py
+python3 scripts/18b_fd_refinement.py   # follow-up: the two finite-difference checks on finer grids
 python3 scripts/19_variance_premium.py --step0 && python3 scripts/19_variance_premium.py
 ```
 

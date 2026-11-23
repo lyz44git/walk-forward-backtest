@@ -94,6 +94,10 @@ def test_part_9_numbers_quoted_in_the_readme():
     assert len(checks) == 10 and int(checks["passed"].sum()) == 8
     failed = checks.loc[~checks["passed"], "worst_value"].to_numpy()
     assert np.isclose(failed[0], 2.27e-4, atol=1e-6) and np.isclose(failed[1], 1.105e-3, atol=1e-5)
+    fine = pd.read_csv(out / "fd_refinement.csv").set_index("steps")
+    assert not fine.loc[800, "price_within_limit"] and not fine.loc[800, "greek_within_limit"]
+    assert fine.loc[1600, "price_within_limit"] and fine.loc[1600, "greek_within_limit"]
+    assert np.isclose(fine.loc[1600, "worst_price_error"], 5.7e-5, atol=1e-6) and np.isclose(fine.loc[1600, "worst_greek_error"], 2.6e-4, atol=5e-6)
     hedge = pd.read_csv(out / "hedge_discrete.csv").set_index("rebalances")
     assert np.isclose(hedge.loc[13, "sd_share_of_premium"], 0.206, atol=5e-4)
     assert np.isclose(hedge.loc[504, "sd_share_of_premium"], 0.034, atol=5e-4)

@@ -141,3 +141,8 @@ The plan is `design/pricing_hedging_plan.md` (SHA-256 `8041e881…`).
 8. **Step 0 of section C, before any difference was computed.** 405 months, January 1993 to September 2026. Cboe's file has no
    close on two SPY month-ends (31 January 1997 and 31 December 1999). Those two months use the previous day's VIX close,
    which was known on the date.
+9. **Finer grids, added after the checks were run.** The two finite-difference checks are repeated on 1,600 and 3,200 steps with
+   the same method and the same limits (`scripts/18b_fd_refinement.py`, `reports/pricing/fd_refinement.csv`). At 1,600 steps the
+   worst price error is 5.7e-5 (limit 1e-4) and the worst Greek error 2.6e-4 (limit 1e-3); at 3,200 steps, 1.4e-5 and 1.3e-4.
+   This is a numerical check with a known answer, so a finer grid involves no selection among outcomes. The plan's result
+   stands: on its 800-step grid both checks failed, and `reports/pricing/checks.csv` is unchanged.
