@@ -1,0 +1,23 @@
+{
+ "weeks": 2634,
+ "first_signal": "1975-07-03",
+ "last_signal": "2025-12-19",
+ "real_mean_rank_ic": {
+  "ridge": 0.04227243259518752,
+  "lgbm": 0.047571238054978704
+ },
+ "placebo_gate_passed": {
+  "ridge": true,
+  "lgbm": true
+ },
+ "accounting_nonmissing_share": {
+  "bm": 0.9507,
+  "ep": 0.9694,
+  "gp": 0.9662,
+  "op": 0.9473,
+  "ag": 0.961,
+  "accruals": 0.8886,
+  "nsi": 0.9598
+ },
+ "seconds": 4975
+}

@@ -1,0 +1,16 @@
+arm,scenario,net_sharpe,cost_year
+stocks_ridge,estimator only,-1.8633,0.4614
+stocks_ridge,"quoted only, from 1993",-1.3731,0.3484
+stocks_ridge,primary x 0.5,-0.0707,0.2155
+stocks_ridge,primary x 2.0,-4.0126,0.8622
+stocks_ridge,primary from 1993,-1.2359,0.3258
+stocks_lgbm,estimator only,-1.3582,0.4424
+stocks_lgbm,"quoted only, from 1993",-1.0930,0.3346
+stocks_lgbm,primary x 0.5,0.3839,0.2098
+stocks_lgbm,primary x 2.0,-3.6789,0.8393
+stocks_lgbm,primary from 1993,-0.9681,0.3148
+momentum,estimator only,-0.1650,0.1291
+momentum,"quoted only, from 1993",-0.0668,0.0948
+momentum,primary x 0.5,0.2150,0.0597
+momentum,primary x 2.0,-0.7603,0.2387
+momentum,primary from 1993,-0.0374,0.0887

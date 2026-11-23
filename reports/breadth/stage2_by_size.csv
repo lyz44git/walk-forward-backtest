@@ -1,0 +1,10 @@
+arm,size_group,gross_sharpe,net_sharpe,cost_year,turnover_year,median_positions
+stocks_ridge,small,1.6554,-2.4417,0.5773,123.7740,348.0000
+stocks_ridge,big,1.3837,-0.5696,0.2729,122.9275,362.0000
+stocks_lgbm,small,2.1556,-1.8680,0.5654,120.6264,348.0000
+stocks_lgbm,big,1.6824,-0.1960,0.2570,115.5013,362.0000
+momentum,small,0.7091,-0.2666,0.1691,35.4970,348.0000
+momentum,big,0.3939,-0.0047,0.0737,31.1969,362.0000
+micro_ridge,micro,1.1657,-3.3922,0.7648,76.2242,646.0000
+micro_lgbm,micro,2.1443,-4.1965,0.9757,98.0284,646.0000
+micro_momentum,micro,1.2175,-1.2685,0.3531,36.6538,646.0000

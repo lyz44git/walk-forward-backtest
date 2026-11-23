@@ -1,0 +1,11 @@
+arm,series,alpha_year,alpha_t,weeks
+stocks_ridge,gross,0.1978,12.8491,2634
+stocks_ridge,net,-0.2364,-12.4400,2634
+stocks_lgbm,gross,0.2488,14.7752,2634
+stocks_lgbm,net,-0.1740,-9.3232,2634
+momentum,gross,0.0170,1.6799,2634
+momentum,net,-0.1067,-9.8279,2634
+accounting_ridge,gross,0.2158,13.1473,2634
+accounting_ridge,net,-0.2007,-10.4225,2634
+accounting_lgbm,gross,0.2570,14.8097,2634
+accounting_lgbm,net,-0.1476,-7.8460,2634

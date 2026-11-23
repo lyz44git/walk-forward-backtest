@@ -1,0 +1,5 @@
+test,stat,ci_low,ci_high,passes_interval,read_under_plan
+"H1 breadth: gross Sharpe, Stocks minus Bridge",1.10757,0.73958,1.49635,True,True
+"H2 cost: net Sharpe, Stocks minus Momentum",-1.26679,-1.74333,-0.83518,False,True
+"H3 information: net Sharpe, price and accounting minus price",0.24099,0.16458,0.33226,True,False
+"H2 detail: gross Sharpe, Stocks minus Momentum",1.19492,0.80284,1.58297,True,False
