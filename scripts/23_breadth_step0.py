@@ -17,7 +17,7 @@ import pandas as pd
 from qmb import breadth_stage2 as s2, engine
 
 DATA = Path(os.environ["WRDS_DATA_DIR"])
-WORK = DATA / "work"
+WORK = Path(os.environ.get("WRDS_WORK_DIR", DATA / "work"))
 OUT = ROOT / "reports" / "breadth"
 t0 = time.time()
 log = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)

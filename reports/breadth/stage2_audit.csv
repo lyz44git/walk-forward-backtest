@@ -1,0 +1,33 @@
+arm,check,period,gross_sharpe,gross_return_year
+stocks_ridge,close to close,1975-2000,3.1655,0.3351
+stocks_ridge,close to close,2001-2025,0.5259,0.0841
+stocks_ridge,positions held one week later,1975-2000,1.1273,0.1253
+stocks_ridge,positions held one week later,2001-2025,0.2680,0.0420
+stocks_ridge,close to close,1993-2025,0.8576,0.1324
+stocks_ridge,valued at quote midpoints,1993-2025,0.8622,0.1327
+stocks_ridge,close to close,2001-2025 (quotes),0.5259,0.0841
+stocks_ridge,valued at quote midpoints,2001-2025 (quotes),0.5369,0.0856
+stocks_lgbm,close to close,1975-2000,4.3315,0.4289
+stocks_lgbm,close to close,2001-2025,0.6239,0.0994
+stocks_lgbm,positions held one week later,1975-2000,1.5453,0.1610
+stocks_lgbm,positions held one week later,2001-2025,0.4196,0.0660
+stocks_lgbm,close to close,1993-2025,1.0969,0.1679
+stocks_lgbm,valued at quote midpoints,1993-2025,1.1048,0.1687
+stocks_lgbm,close to close,2001-2025 (quotes),0.6239,0.0994
+stocks_lgbm,valued at quote midpoints,2001-2025 (quotes),0.6364,0.1011
+momentum,close to close,1975-2000,1.0078,0.1623
+momentum,close to close,2001-2025,0.2189,0.0443
+momentum,positions held one week later,1975-2000,0.9181,0.1489
+momentum,positions held one week later,2001-2025,0.2244,0.0446
+momentum,close to close,1993-2025,0.4111,0.0859
+momentum,valued at quote midpoints,1993-2025,0.4125,0.0861
+momentum,close to close,2001-2025 (quotes),0.2189,0.0443
+momentum,valued at quote midpoints,2001-2025 (quotes),0.2208,0.0446
+reversal_1w,close to close,1975-2000,3.1908,0.3573
+reversal_1w,close to close,2001-2025,0.5981,0.0888
+reversal_1w,positions held one week later,1975-2000,0.8312,0.0959
+reversal_1w,positions held one week later,2001-2025,0.1639,0.0228
+reversal_1w,close to close,1993-2025,1.0073,0.1498
+reversal_1w,valued at quote midpoints,1993-2025,1.0074,0.1495
+reversal_1w,close to close,2001-2025 (quotes),0.5981,0.0888
+reversal_1w,valued at quote midpoints,2001-2025 (quotes),0.6073,0.0900

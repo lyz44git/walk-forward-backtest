@@ -217,3 +217,17 @@ Data are used for academic research under the WRDS terms. They stay outside this
 28. **Other descriptive items.** Breadth curve: 20 random orders of stocks, each week the first n eligible, n = 25, 50, 100, 200,
     500, 1,000, gross Sharpe. Alpha: market, size, value and Fama-French daily momentum compounded over each holding week, with
     Newey-West errors at 4 lags. Quoted-only cost scenario from 1993, a missing quote taking the cap.
+
+## Part 7, Stage 2, audit added on 2026-11-23 after the results were seen; descriptive
+
+29. **Why.** The gross Sharpe ratio of the stock models is 3.2 to 4.3 for 1975 to 2000 and 0.5 to 0.6 for 2001 to 2025. No test was
+    changed or repeated (`scripts/24b_breadth_stage2_audit.py`).
+30. **Closing-price bounce.** From 1993 the same positions were valued at quote midpoints. Gross Sharpe moves from 0.86 to 0.86 for
+    ridge and 1.10 to 1.10 for LightGBM. Of the positions held, 99.7% (1993 to 2000) and 98.3% (2001 to 2025) have a valid quote at
+    entry, and the median midpoint differs from the close by 28 and 4 bps, so the check has power there. Before 1993 NYSE quotes are
+    absent, so bounce is **not** ruled out for 1975 to 1992, the period with the largest gross numbers.
+31. **What the book is.** Holding the same positions one week later cuts the gross Sharpe of LightGBM from 4.33 to 1.55 (1975 to 2000)
+    and from 0.62 to 0.42 (2001 to 2025). Its score has a mean weekly rank correlation of 0.65 with one-week reversal, and a simple
+    reversal book has a gross Sharpe of 3.19 and 0.60 in the same periods. Most of the gross result is short-term reversal.
+32. **H1 by era.** Stocks minus Bridge is 2.55 (1.66 to 3.43) for 1975 to 2000 and 0.29 (−0.04 to 0.61) for 2001 to 2025. The plan's
+    full-sample H1 pass stands, but it comes mainly from the earlier period and is not established after 2001.

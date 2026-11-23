@@ -18,7 +18,7 @@ import pandas as pd
 from qmb import breadth, breadth_stage2 as s2, engine, native, stats
 
 DATA = Path(os.environ["WRDS_DATA_DIR"])
-WORK = DATA / "work"
+WORK = Path(os.environ.get("WRDS_WORK_DIR", DATA / "work"))
 OUT = ROOT / "reports" / "breadth"
 PUBLIC = ROOT / "data" / "raw" / "french_public"
 REFIT, MODELS = 13, ("ridge", "lgbm")
