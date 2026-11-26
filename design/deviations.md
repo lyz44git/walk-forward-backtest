@@ -249,3 +249,18 @@ Data are used for academic research under the WRDS terms. They stay outside this
     JSON type error in writing that check, before any Stage 3 statistic existed. The full run was made once.
 36. **Independent recomputation.** `scripts/25b_breadth_stage3_recompute.py` rebuilds the five books with separate dense-array code.
     T1, T2 and T3 agree with the reported values to the five decimals stored.
+
+## Found in review on 2026-11-25, after all results above were known
+
+37. **Entry on a day without a return.** Item 21 says a stock with no row at entry has no weekly return. That holds before a
+    stock's first and after its last return. Inside its life, a day without a return counts as zero in the index, so a
+    position entered on such a day is valued from the last earlier close. Measured on the Stage 2 data, this affects 252 of
+    1,966,608 positions held by the LightGBM book (0.013%), and 3 of 1,269,274 large-stock weeks from 2001 to 2025. No
+    result is recomputed. The docstring of `weekly_returns` now states the rule as it runs.
+38. **README.** The front page was narrowed after an external review: the placebo bound is given exactly, the half-spread
+    scenario (LightGBM net Sharpe 0.38) is quoted beside the baseline, the link to one-week reversal is stated as a rank
+    correlation, the Stage 1 lag check no longer says "not look-ahead" (both books hold only predictors with a reported
+    return in the holding month), the size comparison is corrected (small and micro-cap books score about the same before
+    costs), and the paragraph tying reversal, passive quoting and variance selling together is removed because Part 8 shows
+    no premium for the passive quote. Parts 1 to 4 and the verification and reproduction notes moved to `docs/`. No number
+    changed.

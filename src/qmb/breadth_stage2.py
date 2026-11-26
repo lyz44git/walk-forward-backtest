@@ -138,7 +138,11 @@ def total_return_index(returns: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFram
 
 
 def weekly_returns(live: pd.DataFrame, carried: pd.DataFrame, sched: pd.DataFrame) -> pd.DataFrame:
-    """Entry close to exit close, including a delisting during the week. Missing if the stock has no entry row."""
+    """Entry close to exit close, including a delisting during the week.
+
+    Missing if the stock has not started trading by the entry day or has stopped before it. A day without a return inside
+    the stock's life counts as zero in the index, so such an entry day uses the last earlier close (design/deviations.md,
+    item 37)."""
     entry, exit_ = pd.DatetimeIndex(sched["entry"]), pd.DatetimeIndex(sched["exit"])
     start = live.reindex(entry).to_numpy()
     return pd.DataFrame(carried.reindex(exit_).to_numpy() / start - 1.0, index=range(len(sched)), columns=live.columns)
