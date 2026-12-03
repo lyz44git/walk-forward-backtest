@@ -308,3 +308,12 @@ was read.
     against the ITCH mean it is 19.0%, 20.7% and 21.5% (all inside). Neither statement of the rule is made. What is
     reported is the measured difference: the ITCH mean exceeds the cost-model mean by 0.30 to 0.35 bps, with 95% intervals
     above zero on all three days, so for these 98 stocks on these days the cost model is not conservative.
+
+## Part 10 addendum (optimizer), 2026-12-03, before any return was read
+
+49. **Optimizer inputs.** Monthly, on the stocks with a signal that have all 52 weekly returns of the Stage 2 weekly file
+    (`stocks_y`) completed by the signal date; a month with fewer than 50 such stocks is skipped. The Ledoit-Wolf matrix is
+    written as F'F plus a diagonal (identical to `ledoit_wolf`, largest difference 5e-20 on a check) so the problem does
+    not form an n by n matrix. The turnover penalty uses each stock's own one-way cost (kappa_i = m x cost_i). A held stock
+    that leaves the optimizer's set is sold at its cost (2% when no cost is known). The IC is the mean monthly rank
+    correlation of the word-count similarity with the holding-month return over 1996 to 2014.
