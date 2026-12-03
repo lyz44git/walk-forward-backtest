@@ -29,10 +29,12 @@ STOCKS = pd.read_csv(TMP / "stocks.csv")
 
 def run_day(day: str) -> pd.DataFrame:
     tick.DAYS, tick.TMP = DAYS, TMP
-    tick.ETFS = tuple(ETFS + list(STOCKS.ticker))
+    symbols = list(dict.fromkeys(ETFS + list(STOCKS.ticker)))     # one entry per symbol
+    tick.ETFS = tuple(symbols)
     prefix = tick.parse(day, reparse=False)
-    found = set(pd.read_csv(f"{prefix}_summary.csv").symbol)
-    tick.ETFS = tuple(s for s in ETFS + list(STOCKS.ticker) if s in found)
+    summary = pd.read_csv(f"{prefix}_summary.csv")
+    found = set(summary.symbol[summary.displayed_execs > 0])      # a symbol absent from the day's messages is left out
+    tick.ETFS = tuple(s for s in symbols if s in found)
     table = tick.measure(day, prefix).rename(columns={"etf": "symbol"})
     table["group"] = np.where(table.symbol.isin(ETFS), "etf", "stock")
     return table

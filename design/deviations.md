@@ -297,3 +297,9 @@ was read.
 46. **Encoder input.** Each filing is tokenized once; its token ids are cut into pieces of 254 and passed to the model with
     the two special tokens (256 in all), with the model's mean pooling and L2 normalization per piece. On 40 filings this
     agrees with the library's `encode` of the decoded pieces to a cosine of at least 0.9997 and is 3.5 times faster.
+
+## Part 6b (design/tick_costs_extension_plan.md)
+
+47. **Tickers.** CRSP gives both Berkshire Hathaway share classes the ticker BRK (the class is a separate field), so the
+    letters-only screen kept them; BRK is not a NASDAQ symbol and had no execution on 16 December, so both are left out
+    under the plan's not-found rule. A symbol with no displayed execution on a day is treated as not found that day.
