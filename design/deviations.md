@@ -303,3 +303,8 @@ was read.
 47. **Tickers.** CRSP gives both Berkshire Hathaway share classes the ticker BRK (the class is a separate field), so the
     letters-only screen kept them; BRK is not a NASDAQ symbol and had no execution on 16 December, so both are left out
     under the plan's not-found rule. A symbol with no displayed execution on a day is treated as not found that day.
+48. **Reading rule E2, found after the results.** "Within 25% of each other" does not say which value is the base. Measured
+    against the cost-model mean the gap is 23.5%, 26.1% and 27.4% on the three days (two days outside 25%); measured
+    against the ITCH mean it is 19.0%, 20.7% and 21.5% (all inside). Neither statement of the rule is made. What is
+    reported is the measured difference: the ITCH mean exceeds the cost-model mean by 0.30 to 0.35 bps, with 95% intervals
+    above zero on all three days, so for these 98 stocks on these days the cost model is not conservative.
