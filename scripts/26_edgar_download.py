@@ -1,12 +1,13 @@
 """Part 10 (design/text_signal_plan.md): download the main document of each 10-K and 10-Q of the universe's firms.
 
-Filings come from SEC EDGAR within its fair-access limits (at most 8 requests a second, below SEC's 10) with a declared
+Filings come from SEC EDGAR within its fair-access limits (at most 9 requests a second, below SEC's 10) with a declared
 contact. The contact is read from SEC_CONTACT, which the user sets; the request header states academic, non-commercial
 research use. Raw files are not kept. The cleaned prose of each main document is written, compressed, to EDGAR_DATA_DIR
 (outside the repository) and one manifest line per filing records what was done, so an interrupted run resumes.
 
 Usage:
   python3 scripts/26_edgar_download.py index      # the quarterly form.idx files, 1995 to 2025
+  <WRDS python> scripts/26_edgar_download.py links   # CIKs linked to the universe (reads the WRDS files)
   python3 scripts/26_edgar_download.py list       # filings of firms linked to the universe; counts only
   python3 scripts/26_edgar_download.py fetch      # the filings themselves
 """
@@ -22,7 +23,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
-import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -32,10 +32,12 @@ DATA = Path(os.environ.get("EDGAR_DATA_DIR", "/Volumes/LaCie 3/edgar_data"))
 WRDS = Path(os.environ.get("WRDS_DATA_DIR", "/Volumes/LaCie 3/wrds_data"))
 BASE = "https://www.sec.gov/Archives/"
 YEARS = range(1995, 2026)
-RATE = 8.0
+RATE = 9.0
 
 
-def session() -> requests.Session:
+def session():
+    import requests
+
     contact = os.environ.get("SEC_CONTACT", "").strip()
     if not contact:
         raise SystemExit("Set SEC_CONTACT (a contact address for SEC's fair-access policy) before running.")
@@ -60,7 +62,9 @@ class Limiter:
 LIMIT = Limiter(RATE)
 
 
-def get(s: requests.Session, url: str) -> requests.Response | None:
+def get(s, url: str):
+    import requests
+
     for attempt in range(6):
         LIMIT.wait()
         try:
@@ -99,18 +103,46 @@ def linked_ciks() -> pd.DataFrame:
     links = pd.read_parquet(WRDS / "ccm_links.parquet")
     links = links[links.linktype.isin(["LC", "LU", "LS"]) & links.linkprim.isin(["P", "C"])]
     members = pd.read_parquet(WRDS / "work" / "members.parquet", columns=["permno"]).drop_duplicates()
+    links = links.assign(permno=links.permno.astype("Int64"), gvkey=links.gvkey.astype(str))
+    members = members.assign(permno=members.permno.astype("Int64"))
+    company = company.assign(gvkey=company.gvkey.astype(str).str.zfill(6))
     m = company.dropna(subset=["cik"]).merge(links, on="gvkey").merge(members, on="permno")
     return m[["cik", "gvkey", "permno", "linkdt", "linkenddt"]].drop_duplicates()
 
 
+def links() -> None:
+    """Run with the WRDS environment, which reads the WRDS files. Writes, per CIK, the months in which a stock linked
+    to it (link valid that month) was in the universe of the plan, which is the Stage 2 universe."""
+    linked = linked_ciks()
+    members = pd.read_parquet(WRDS / "work" / "members.parquet", columns=["week", "permno"])
+    schedule = pd.read_parquet(WRDS / "work" / "schedule.parquet")
+    members["month"] = schedule.signal.dt.to_period("M").astype(str).to_numpy()[members.week.to_numpy()]
+    members = members[["permno", "month"]].drop_duplicates().assign(permno=lambda d: d.permno.astype("Int64"))
+    m = linked.merge(members, on="permno")
+    start = pd.to_datetime(m.linkdt).dt.to_period("M").astype(str)
+    end = pd.to_datetime(m.linkenddt.fillna("2099-12-31").replace("E", "2099-12-31"), errors="coerce").fillna(
+        pd.Timestamp("2099-12-31")).dt.to_period("M").astype(str)
+    m = m[(m.month >= start) & (m.month <= end)]
+    m[["cik", "month"]].drop_duplicates().to_csv(DATA / "eligible_months.csv", index=False)
+    linked.to_csv(DATA / "linked_ciks.csv", index=False)
+    print("CIK-months in the universe", len(m[["cik", "month"]].drop_duplicates()), "CIKs", m.cik.nunique())
+
+
 def filing_list() -> pd.DataFrame:
     rows = []
-    for f in sorted((DATA / "index").glob("*.idx.gz")):
+    for f in sorted((DATA / "index").glob("[0-9]*.idx.gz")):  # skips macOS "._" companion files on the drive
         rows += filings.parse_form_index(gzip.decompress(f.read_bytes()).decode("latin-1"))
     df = pd.DataFrame(rows)
-    ciks = set(linked_ciks().cik.astype(int))
-    df = df[df.cik.isin(ciks)].drop_duplicates("accession").sort_values(["date_filed", "cik"]).reset_index(drop=True)
-    return df
+    # A filing is needed if its firm is in the universe in a month from its filing to 15 months later: it is then a
+    # current filing for a signal, or the year-earlier filing it is compared with.
+    eligible = pd.read_csv(DATA / "eligible_months.csv")
+    months = pd.PeriodIndex(eligible.month, freq="M")
+    keys = set(zip(eligible.cik.astype(int), months.astype(int)))
+    df = df.drop_duplicates("accession")
+    filed = pd.PeriodIndex(df.date_filed.str[:7], freq="M").astype(int)
+    need = [any((c, f + k) in keys for k in range(16)) for c, f in zip(df.cik.to_numpy(), filed)]
+    df = df[need].sort_values(["date_filed", "cik"], ascending=[False, True]).reset_index(drop=True)
+    return df  # newest first, so the filings of the primary test period arrive first
 
 
 def listing() -> None:
@@ -120,7 +152,7 @@ def listing() -> None:
     print(df.groupby([df.date_filed.str[:4], "form"]).size().unstack(fill_value=0).to_string())
 
 
-def fetch_one(s: requests.Session, row: dict) -> dict:
+def fetch_one(s, row: dict) -> dict:
     acc, cik, form = row["accession"], row["cik"], row["form"]
     folder = f"{BASE}edgar/data/{cik}/{acc.replace('-', '')}/"
     rec = {"accession": acc, "cik": cik, "form": form, "date_filed": row["date_filed"]}
@@ -168,4 +200,4 @@ def fetch() -> None:
 
 
 if __name__ == "__main__":
-    {"index": index, "list": listing, "fetch": fetch}[sys.argv[1]]()
+    {"index": index, "links": links, "list": listing, "fetch": fetch}[sys.argv[1]]()
