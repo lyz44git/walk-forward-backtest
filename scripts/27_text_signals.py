@@ -2,7 +2,7 @@
 
 Reads the cleaned filings in EDGAR_DATA_DIR (scripts/26_edgar_download.py) and writes, outside the repository:
   tf_hashed.npz, tf_rows.parquet   L2-normalized hashed term counts of every filing
-  encoder.npy, encoder_rows.parquet   mean MiniLM embedding of each filing needed for 2015-2025 signals
+  encoder_parts/*.parquet          mean MiniLM embedding of each filing needed for 2015-2025 signals
   signals.parquet                  one row per filing with a year-earlier filing: word-count and encoder similarity
 No return is read here.
 
@@ -99,45 +99,73 @@ def pairs() -> pd.DataFrame:
 
 
 def encode() -> None:
+    """Mean of the L2-normalized MiniLM embeddings of a filing's consecutive 254-token pieces (256 with the two
+    special tokens), mean pooling as in the sentence-transformers model. Token ids go straight to the model, without
+    decoding and re-tokenizing. Saved by accession in parts, so an interrupted run resumes."""
     import torch
     from sentence_transformers import SentenceTransformer
 
-    rows = pd.read_parquet(DATA / "tf_rows.parquet")
-    p = pd.read_parquet(DATA / "pairs.parquet")
-    current = rows.loc[p.row, "public"].to_numpy()
-    # a filing can set a signal in 2015-2025 if it became public within 100 days before 1 January 2015 or later
-    keep = (current >= np.datetime64(FIRST_SIGNAL - pd.Timedelta(days=100))) & (current <= np.datetime64(LAST_SIGNAL))
-    need = np.union1d(p.row.to_numpy()[keep], p.prior_row.to_numpy()[keep])
-    model = SentenceTransformer(ENCODER, revision=REVISION, device="mps" if torch.backends.mps.is_available() else "cpu")
-    model.max_seq_length = CHUNK
+    f = filings_table()
+    need = set()
+    for (_, _), g in f.groupby(["cik", "group"], sort=False):
+        pub, acc = g.public.to_numpy(), g.accession.to_numpy()
+        for i, j, _ in year_earlier(g.date_filed.to_numpy()):
+            # a filing can set a signal in 2015-2025 if it became public within 100 days before 1 January 2015 or later
+            if FIRST_SIGNAL - pd.Timedelta(days=100) <= pub[i] <= LAST_SIGNAL:
+                need.update((acc[i], acc[j]))
+    parts = DATA / "encoder_parts"
+    parts.mkdir(exist_ok=True)
+    done = set()
+    for q in parts.glob("[0-9]*.parquet"):
+        done.update(pd.read_parquet(q, columns=["accession"]).accession)
+    todo = f[f.accession.isin(need - done)]
+    print(f"encoder: {len(need)} filings needed, {len(done)} done, {len(todo)} to do", flush=True)
+    model = SentenceTransformer(ENCODER, revision=REVISION, device="cpu")
     tok = model.tokenizer
-    done_path = DATA / "encoder_partial.npz"
-    done = dict(np.load(done_path, allow_pickle=True)) if done_path.exists() else {}
-    vecs = {int(k): v for k, v in done.get("vecs", np.empty(0, dtype=object)).item().items()} if done else {}
-    for n, r in enumerate(need):
-        if int(r) in vecs:
-            continue
-        ids = tok(text_of(int(rows.cik.iat[r]), rows.accession.iat[r]), add_special_tokens=False)["input_ids"]
-        pieces = [tok.decode(ids[i:i + CHUNK - 2]) for i in range(0, max(len(ids), 1), CHUNK - 2)]
-        emb = model.encode(pieces, batch_size=256, normalize_embeddings=True, convert_to_numpy=True)
-        vecs[int(r)] = emb.mean(axis=0).astype(np.float32)
-        if n % 2000 == 0:
-            np.savez(done_path, vecs=np.array(vecs, dtype=object))
-            print(f"encoded {len(vecs)}/{len(need)}", flush=True)
-    keys = np.array(sorted(vecs))
-    np.save(DATA / "encoder.npy", np.stack([vecs[k] for k in keys]))
-    pd.DataFrame({"row": keys}).to_parquet(DATA / "encoder_rows.parquet", index=False)
-    print("encoded", len(keys))
+    dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    net = model[0].auto_model.to(dev).eval()
+    L, B = CHUNK - 2, 512
+    start = len(list(parts.glob("[0-9]*.parquet")))
+    for k, s in enumerate(range(0, len(todo), 500)):
+        block = todo.iloc[s:s + 500]
+        ids = tok([text_of(int(c), a) for c, a in zip(block.cik, block.accession)], add_special_tokens=False)["input_ids"]
+        chunks, owner = [], []
+        for n, x in enumerate(ids):
+            for i in range(0, max(len(x), 1), L):
+                chunks.append(x[i:i + L])
+                owner.append(n)
+        sums = np.zeros((len(block), net.config.hidden_size), np.float64)
+        with torch.no_grad():
+            for b in range(0, len(chunks), B):
+                batch = chunks[b:b + B]
+                width = max(len(c) for c in batch) + 2
+                arr = np.full((len(batch), width), tok.pad_token_id, np.int64)
+                mask = np.zeros((len(batch), width), np.int64)
+                for j, c in enumerate(batch):
+                    seq = [tok.cls_token_id] + list(c) + [tok.sep_token_id]
+                    arr[j, :len(seq)], mask[j, :len(seq)] = seq, 1
+                I, M = torch.from_numpy(arr).to(dev), torch.from_numpy(mask).to(dev)
+                h = net(input_ids=I, attention_mask=M).last_hidden_state
+                e = torch.nn.functional.normalize((h * M[..., None]).sum(1) / M.sum(1, keepdim=True), dim=1)
+                np.add.at(sums, np.asarray(owner[b:b + B]), e.cpu().numpy())
+        counts = np.bincount(owner, minlength=len(block))[:, None]
+        vec = (sums / np.maximum(counts, 1)).astype(np.float32)
+        pd.DataFrame({"accession": block.accession.to_numpy(), "chunks": counts.ravel(),
+                      "vec": list(vec)}).to_parquet(parts / f"{start + k:05d}.parquet", index=False)
+        print(f"encoded {len(done) + s + len(block)}/{len(need)}", flush=True)
 
 
 def signals() -> None:
     rows = pd.read_parquet(DATA / "tf_rows.parquet")
     p = pd.read_parquet(DATA / "pairs.parquet")
-    enc_rows = DATA / "encoder_rows.parquet"
-    if enc_rows.exists():
-        E = np.load(DATA / "encoder.npy")
-        pos = pd.Series(np.arange(len(E)), index=pd.read_parquet(enc_rows).row)
-        a, b = pos.reindex(p.row).to_numpy(), pos.reindex(p.prior_row).to_numpy()
+    enc_parts = sorted((DATA / "encoder_parts").glob("[0-9]*.parquet"))
+    if enc_parts:
+        enc = pd.concat([pd.read_parquet(q) for q in enc_parts]).drop_duplicates("accession")
+        E = np.stack(enc.vec.to_numpy())
+        pos = pd.Series(np.arange(len(E)), index=enc.accession.to_numpy())
+        acc = rows.accession.to_numpy()
+        a = pos.reindex(acc[p.row.to_numpy()]).to_numpy()
+        b = pos.reindex(acc[p.prior_row.to_numpy()]).to_numpy()
         ok = ~(np.isnan(a) | np.isnan(b))
         sim = np.full(len(p), np.nan)
         ea, eb = E[a[ok].astype(int)], E[b[ok].astype(int)]

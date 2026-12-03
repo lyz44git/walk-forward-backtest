@@ -294,3 +294,6 @@ was read.
     file, instead of the first trading day of January 2026. The placebo partner is drawn by a random cyclic pairing within
     each cell of signal month, size fifth among stocks with a signal, and annual or quarterly form; a stock alone in its
     cell, or paired with a share class of its own firm, has no placebo value.
+46. **Encoder input.** Each filing is tokenized once; its token ids are cut into pieces of 254 and passed to the model with
+    the two special tokens (256 in all), with the model's mean pooling and L2 normalization per piece. On 40 filings this
+    agrees with the library's `encode` of the decoded pieces to a cosine of at least 0.9997 and is 3.5 times faster.
