@@ -88,3 +88,13 @@ forced by step 0 goes to `design/deviations.md` before returns are joined.
 
 `reports/text/` with the test table, monthly long-short returns, step-0 counts and the placebo; `scripts/26_edgar_download.py`,
 `27_text_signals.py`, `28_text_tests.py`, and an independent recomputation of T1 and T2.
+
+## Addendum, 2026-12-03, before any filing was downloaded
+
+One secondary analysis is added. It is descriptive and is not one of the tests above.
+
+- **Optimizer on the text signal.** The Part 5 optimizer (`src/qmb` optimizer code, unchanged) is run monthly on the eligible
+  stocks with alpha equal to the cross-sectional z-score of the word-count similarity times the Part 5 scaling, a Ledoit–Wolf
+  covariance of the 52 weekly returns completed by each signal date, and the Part 5 grid for γ and the turnover penalty,
+  selected on 1996 to 2014 by the Part 5 rule. Reported for January 2015 to December 2025: annualized volatility, turnover
+  a year and net Sharpe ratio of the optimizer book against the value-weighted quintile book. No interval is read as a test.
