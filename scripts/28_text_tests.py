@@ -1,4 +1,5 @@
-"""Part 10 (design/text_signal_plan.md; choices in design/deviations.md, items 39 to 44): step 0 and tests T1 to T5.
+"""Part 10 (design/text_signal_plan.md; choices in design/deviations.md, items 39 to 45 and 50): step 0 and tests T1
+to T5, with the tone-change book reported, not tested.
 
 Run with a Python that reads the WRDS files. Licensed data and stock-level values stay outside the repository;
 reports/text/ receives aggregates only.
@@ -64,7 +65,7 @@ def filings_by_stock(days: pd.DatetimeIndex) -> pd.DataFrame:
     day it can be used and its signals (missing when it has no year-earlier filing)."""
     rows = pd.read_parquet(EDGAR / "tf_rows.parquet")
     sig = pd.read_parquet(EDGAR / "signals.parquet")
-    keep = ["accession", "sim_word", "prior_row", "row"] + (["sim_enc"] if "sim_enc" in sig else [])
+    keep = ["accession", "sim_word", "prior_row", "row"] + [c for c in ("sim_enc", "tone_change") if c in sig]
     f = rows.merge(sig[keep], on="accession", how="left")
     links = pd.read_csv(EDGAR / "linked_ciks.csv")
     links["linkdt"] = pd.to_datetime(links.linkdt)
@@ -107,6 +108,9 @@ def step0() -> None:
            "download_status": {k: int(v) for k, v in status.items()},
            "filings_with_year_earlier_pair": int(len(sig)), "pair_gap_days": {k: float(v) for k, v in gap.items()},
            "median_characters": float(rows.chars.median()), "share_under_5000_characters": float((rows.chars < 5000).mean())}
+    if (EDGAR / "tone_rows.parquet").exists():
+        share = pd.read_parquet(EDGAR / "tone_rows.parquet").negative_share
+        out["negative_share_percentiles"] = {k: float(v) for k, v in share.quantile([0.01, 0.5, 0.99]).items()}
     if days is not None:
         members = pd.read_parquet(WORK / "members.parquet")
         sched = pd.read_parquet(WORK / "sched.parquet")
@@ -214,10 +218,14 @@ def tests() -> None:
     grid["placebo"] = placebo_scores(grid, X)
     grid["word"] = grid.sim_word.where(grid.valid)
     grid["enc"] = grid.sim_enc.where(grid.valid) if "sim_enc" in grid else np.nan
+    # tone (deviations item 50): long the fifth whose negative-word share fell most, short the fifth where it rose most
+    grid["tone"] = -grid.tone_change.where(grid.valid) if "tone_change" in grid else np.nan
     books = {"word_vw": run_book(grid, "word", monthly, costs), "word_ew": run_book(grid, "word", monthly, costs, False),
              "placebo_vw": run_book(grid, "placebo", monthly, costs)}
     if grid["enc"].notna().any():
         books["enc_vw"] = run_book(grid, "enc", monthly, costs)
+    if grid["tone"].notna().any():
+        books["tone_vw"] = run_book(grid, "tone", monthly, costs)
     hold = sched.hold
     series = pd.DataFrame({f"{k}_{c}": b[c] for k, b in books.items() for c in ("gross", "net", "turnover")})
     series.index = hold.to_numpy()[series.index]
@@ -263,7 +271,7 @@ def tests() -> None:
     table = pd.DataFrame(rows)
     table.to_csv(OUT / "tests.csv", index=False, float_format="%.6f")
     reported = []
-    for name in ("word_vw", "word_ew", "enc_vw", "placebo_vw"):
+    for name in ("word_vw", "word_ew", "enc_vw", "tone_vw", "placebo_vw"):
         if f"{name}_gross" not in series:
             continue
         for label, (lo_, hi_) in {"2015-2025": TEST, "1996-2014": EARLY, "1996-2025": (EARLY[0], TEST[1])}.items():

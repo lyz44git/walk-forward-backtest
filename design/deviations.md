@@ -317,3 +317,17 @@ was read.
     not form an n by n matrix. The turnover penalty uses each stock's own one-way cost (kappa_i = m x cost_i). A held stock
     that leaves the optimizer's set is sold at its cost (2% when no cost is known). The IC is the mean monthly rank
     correlation of the word-count similarity with the holding-month return over 1996 to 2014.
+
+## Part 10 tone measure, 2026-12-03, before any return was read
+
+50. **Tone change.** Dictionary: the Loughran-McDonald Master Dictionary 1993-2025 (Notre Dame SRAF, updated March 2026;
+    free for academic research; kept outside the repository; SHA-256 of the file used
+    147cb24a1687ccde60363a0fa29c62be4097debcc698c01a83e51bb8a176dbb3). The CSV link refused an automated download, so the
+    file is the CSV export of the authors' XLSX link (86,553 words, 17 columns). The negative list is the words with a
+    positive year in the Negative column (2,345 words; 10 words marked as removed are left out). A filing's words are the
+    tokens of the word-count pattern (two or more letters) in the lower-cased text, with no stop list; its negative share
+    is negative words over words. Tone change is the current filing's share minus that of the year-earlier filing, on the
+    same pairs as the word-count similarity. The plan gives no direction, so it is fixed here: the book is long the fifth
+    whose negative share fell most and short the fifth where it rose most, value-weighted, with the same schedule, carry
+    and costs. It is reported (reports/text/reported.csv) without a test or interval. The list includes words added up to
+    2014, so the 1996-2014 tone result uses a list that was not fully available at the time.

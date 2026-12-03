@@ -1,18 +1,22 @@
-"""Part 10 (design/text_signal_plan.md; choices in design/deviations.md, items 39 to 43): text signals of each filing.
+"""Part 10 (design/text_signal_plan.md; choices in design/deviations.md, items 39 to 43 and 50): text signals of each filing.
 
 Reads the cleaned filings in EDGAR_DATA_DIR (scripts/26_edgar_download.py) and writes, outside the repository:
   tf_hashed.npz, tf_rows.parquet   L2-normalized hashed term counts of every filing
+  tone_rows.parquet                words and Loughran-McDonald negative words in every filing
   encoder_parts/*.parquet          mean MiniLM embedding of each filing needed for 2015-2025 signals
   signals.parquet                  one row per filing with a year-earlier filing: word-count and encoder similarity
-No return is read here.
+                                   and the change in the negative-word share
+No return is read here. The Loughran-McDonald dictionary (free for academic research) is read from LM_DICTIONARY and
+is not part of the repository.
 
-Usage: python3 scripts/27_text_signals.py vectors | pairs | encode | signals
+Usage: python3 scripts/27_text_signals.py vectors | tone | pairs | encode | signals
 """
 from __future__ import annotations
 
 import gzip
 import json
 import os
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -29,6 +33,8 @@ ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 CHUNK = 256
 FIRST_SIGNAL, LAST_SIGNAL = pd.Timestamp("2015-01-01"), pd.Timestamp("2025-12-31")
+LM_DICTIONARY = Path(os.environ.get("LM_DICTIONARY",
+                                    DATA / "lm_dictionary" / "Loughran-McDonald_MasterDictionary_1993-2025.csv"))
 
 
 def text_of(cik: int, accession: str) -> str:
@@ -68,6 +74,37 @@ def vectors() -> None:
     f[["accession", "cik", "form", "group", "date_filed", "accepted", "public", "chars"]].to_parquet(
         DATA / "tf_rows.parquet", index=False)
     print("filings", X.shape[0], "nonzeros", X.nnz)
+
+
+def negative_words(path: Path = LM_DICTIONARY) -> frozenset[str]:
+    """Words on the current Loughran-McDonald negative list: a positive year in the Negative column (a negative year
+    marks a word since removed). Lower case, to match the token pattern."""
+    d = pd.read_csv(path, usecols=["Word", "Negative"], keep_default_na=False)
+    return frozenset(d.Word[d.Negative.astype(int) > 0].str.lower())
+
+
+def tone_counts(text: str, negative: frozenset[str]) -> tuple[int, int]:
+    """(words, negative words) with the word-count token pattern on the lower-cased text, no stop list."""
+    tokens = re.findall(TOKEN, text.lower())
+    return len(tokens), sum(t in negative for t in tokens)
+
+
+def _tone_chunk(keys):
+    negative = negative_words()
+    return [tone_counts(text_of(c, a), negative) for c, a in keys]
+
+
+def tone() -> None:
+    rows = pd.read_parquet(DATA / "tf_rows.parquet")
+    keys = list(zip(rows.cik.astype(int), rows.accession))
+    chunks = [keys[i:i + 2000] for i in range(0, len(keys), 2000)]
+    with ProcessPoolExecutor(max_workers=28) as pool:
+        counts = [c for part in pool.map(_tone_chunk, chunks) for c in part]
+    out = pd.DataFrame(counts, columns=["words", "negative"])
+    out.insert(0, "accession", rows.accession.to_numpy())
+    out["negative_share"] = out.negative / out.words.where(out.words > 0)
+    out.to_parquet(DATA / "tone_rows.parquet", index=False)
+    print("tone", len(out), "median negative share", float(out.negative_share.median()))
 
 
 def year_earlier(dates: np.ndarray) -> list[tuple[int, int, int]]:
@@ -171,9 +208,14 @@ def signals() -> None:
         ea, eb = E[a[ok].astype(int)], E[b[ok].astype(int)]
         sim[ok] = (ea * eb).sum(1) / np.linalg.norm(ea, axis=1) / np.linalg.norm(eb, axis=1)
         p["sim_enc"] = sim
+    if (DATA / "tone_rows.parquet").exists():
+        share = pd.read_parquet(DATA / "tone_rows.parquet").set_index("accession").negative_share
+        share = share.reindex(rows.accession).to_numpy()
+        p["tone_change"] = share[p.row.to_numpy()] - share[p.prior_row.to_numpy()]
+    extra = [c for c in ("sim_enc", "tone_change") if c in p]
     cur = rows.loc[p.row].reset_index(drop=True)
     out = pd.concat([cur[["accession", "cik", "form", "group", "date_filed", "public"]],
-                     p[["gap_days", "sim_word"] + (["sim_enc"] if "sim_enc" in p else [])].reset_index(drop=True)], axis=1)
+                     p[["gap_days", "sim_word"] + extra].reset_index(drop=True)], axis=1)
     out["prior_accession"] = rows.accession.to_numpy()[p.prior_row.to_numpy()]
     out["row"], out["prior_row"] = p.row.to_numpy(), p.prior_row.to_numpy()
     out.to_parquet(DATA / "signals.parquet", index=False)
@@ -181,4 +223,4 @@ def signals() -> None:
 
 
 if __name__ == "__main__":
-    {"vectors": vectors, "pairs": pairs, "encode": encode, "signals": signals}[sys.argv[1]]()
+    {"vectors": vectors, "tone": tone, "pairs": pairs, "encode": encode, "signals": signals}[sys.argv[1]]()
