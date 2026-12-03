@@ -290,3 +290,7 @@ was read.
 44. **Monthly accounting.** Portfolios use `breadth.account` with a monthly schedule (signal on the last trading day of the
     month, entry and exit on the first trading day of the month and of the next). That function charges borrow for a
     week; the borrow charge is rescaled to a month (50 bps a year over 12 months).
+45. **Last month and placebo cells.** The holding month December 2025 exits on 31 December 2025, the last day in the CRSP
+    file, instead of the first trading day of January 2026. The placebo partner is drawn by a random cyclic pairing within
+    each cell of signal month, size fifth among stocks with a signal, and annual or quarterly form; a stock alone in its
+    cell, or paired with a share class of its own firm, has no placebo value.

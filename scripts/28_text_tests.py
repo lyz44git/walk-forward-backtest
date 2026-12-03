@@ -191,6 +191,7 @@ def placebo_scores(grid: pd.DataFrame, X) -> pd.Series:
         cur = cell.row_self.to_numpy()[order].astype(int)
         prior = cell.prior_row.to_numpy()[partner].astype(int)
         sims = np.asarray(X[cur].multiply(X[prior]).sum(axis=1)).ravel()
+        sims[cell.cik.to_numpy()[order] == cell.cik.to_numpy()[partner]] = np.nan  # still the same firm: no placebo
         out.loc[cell.index[order]] = sims
     return out
 
