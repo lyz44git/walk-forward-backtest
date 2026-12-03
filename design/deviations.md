@@ -264,3 +264,29 @@ Data are used for academic research under the WRDS terms. They stay outside this
     costs), and the paragraph tying reversal, passive quoting and variance selling together is removed because Part 8 shows
     no premium for the passive quote. Parts 1 to 4 and the verification and reproduction notes moved to `docs/`. No number
     changed.
+
+## Part 10 (design/text_signal_plan.md): implementation choices, 2026-12-03, before any signal or return was computed
+
+Two downloaded filings (a 10-Q and a 10-K) were opened to check that the cleaning keeps the prose; nothing else in them
+was read.
+
+39. **Download scope and order.** The download list keeps a filing if its firm (CIK linked through `comp.company` and the
+    CRSP-Compustat link to a stock of the plan's universe, which is the Stage 2 universe) is in that universe in a month
+    from its filing date to 15 months later, so every filing that can be a current filing or a year-earlier filing of a
+    signal is kept: 265,755 filings of 8,351 firms, 1995 to 2025. They are fetched newest first. `comp.company` gives one
+    current CIK per gvkey; a firm whose CIK changed is linked only through its current CIK.
+40. **Term-frequency vectors.** Counts are hashed into 2^20 buckets (`HashingVectorizer`, no sign alternation, L2 norm)
+    instead of an explicit vocabulary; tokens are runs of two or more letters after lower-casing, so numbers and single
+    letters are dropped; scikit-learn's fixed English stop list. The cosine of two hashed count vectors differs from the
+    exact cosine only where two words share a bucket.
+41. **Year-earlier filing.** For an annual report (10-K, 10-K405 or 10-KSB) the comparison is the same firm's annual
+    report filed 300 to 430 days earlier and closest to 365 days; for a 10-Q, the same firm's 10-Q filed 300 to 430 days
+    earlier and closest to 365 days, which is the same fiscal quarter of the previous year for a regular filer.
+42. **Public time.** The EDGAR acceptance time is Eastern time. A filing accepted at or after 16:00 is public the next
+    calendar day; its signal is usable from the first trading day after that.
+43. **Encoder.** `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, the
+    revision used in the Treasury study, run frozen; 256-token chunks of the model's tokenizer; embeddings L2-normalized
+    before the mean. Computed only for the filings that enter the January 2015 to December 2025 signals, the period of T3.
+44. **Monthly accounting.** Portfolios use `breadth.account` with a monthly schedule (signal on the last trading day of the
+    month, entry and exit on the first trading day of the month and of the next). That function charges borrow for a
+    week; the borrow charge is rescaled to a month (50 bps a year over 12 months).
