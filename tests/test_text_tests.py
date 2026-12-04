@@ -51,3 +51,18 @@ def test_placebo_pairs_each_filing_with_another_firm():
                          "cik": np.arange(100, 100 + n), "row_self": np.arange(n), "prior_row": np.arange(n)})
     p = tt.placebo_scores(grid, X)
     assert p.notna().all() and (p == 0).all()   # never the firm's own prior filing (that would give 1)
+
+
+def test_report_counts_months_with_a_value_and_skips_thin_periods(tmp_path, monkeypatch):
+    monkeypatch.setattr(tt, "OUT", tmp_path)
+    months = pd.period_range("2013-01", "2015-12", freq="M").astype(str)
+    late = np.where(months >= "2014-10", 0.01, np.nan)          # a book that starts in October 2014
+    s = pd.DataFrame({"word_vw_gross": 0.01, "word_vw_net": np.linspace(0.0, 0.02, len(months)), "word_vw_turnover": 1.0,
+                      "enc_vw_gross": late, "enc_vw_net": late, "enc_vw_turnover": late}, index=months)
+    s.to_csv(tmp_path / "monthly_long_short.csv")
+    tt.report()
+    r = pd.read_csv(tmp_path / "reported.csv")
+    word = r[r.book == "word_vw"].set_index("period")
+    assert word.loc["1996-2014", "months"] == 24 and word.loc["2015-2025", "months"] == 12
+    enc = r[r.book == "enc_vw"]
+    assert enc.period.tolist() == ["2015-2025"] and enc.months.tolist() == [12]   # 3 of 24 early months: not reported

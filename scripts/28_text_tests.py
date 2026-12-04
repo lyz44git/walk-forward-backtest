@@ -7,6 +7,7 @@ reports/text/ receives aggregates only.
 Usage:
   WRDS_DATA_DIR=... python scripts/28_text_tests.py step0    # counts only; no return is read
   WRDS_DATA_DIR=... python scripts/28_text_tests.py tests    # the tests, run once
+  WRDS_DATA_DIR=... python scripts/28_text_tests.py report   # the books by period, from the saved series
 """
 from __future__ import annotations
 
@@ -270,19 +271,31 @@ def tests() -> None:
                  "months": len(p), "reading": "includes zero" if lo <= 0 <= hi else "excludes zero: pipeline check"})
     table = pd.DataFrame(rows)
     table.to_csv(OUT / "tests.csv", index=False, float_format="%.6f")
+    report()
+    print(table.to_string(index=False))
+
+
+def report() -> None:
+    """The books by period, from the saved monthly series; no test is run (deviations item 52). A period is reported
+    for a book only if the book has a value in at least 90% of its months: the encoder book starts in October 2014,
+    since the encoder is computed only for filings needed by 2015-2025 signals."""
+    series = pd.read_csv(OUT / "monthly_long_short.csv", index_col=0)
+    p = pd.PeriodIndex(series.index, freq="M")
     reported = []
     for name in ("word_vw", "word_ew", "enc_vw", "tone_vw", "placebo_vw"):
         if f"{name}_gross" not in series:
             continue
         for label, (lo_, hi_) in {"2015-2025": TEST, "1996-2014": EARLY, "1996-2025": (EARLY[0], TEST[1])}.items():
-            w = window(lo_, hi_)
+            w = series[(p >= lo_) & (p <= hi_)]
+            have = int(w[f"{name}_gross"].notna().sum())
+            if have < 0.9 * len(w):
+                continue
             reported.append({"book": name, "period": label, "mean_gross": w[f"{name}_gross"].mean(),
                              "mean_net": w[f"{name}_net"].mean(),
                              "net_sharpe": w[f"{name}_net"].mean() / w[f"{name}_net"].std(ddof=1) * np.sqrt(12),
-                             "turnover_a_year": w[f"{name}_turnover"].mean() * 12, "months": len(w)})
+                             "turnover_a_year": w[f"{name}_turnover"].mean() * 12, "months": have})
     pd.DataFrame(reported).to_csv(OUT / "reported.csv", index=False, float_format="%.6f")
-    print(table.to_string(index=False))
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "step0": step0, "tests": tests}[sys.argv[1]]()
+    {"prepare": prepare, "step0": step0, "tests": tests, "report": report}[sys.argv[1]]()

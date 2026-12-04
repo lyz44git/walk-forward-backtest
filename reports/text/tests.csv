@@ -1,0 +1,6 @@
+test,estimate,ci_975_low,ci_975_high,months,reading,ci_95_low,ci_95_high
+"T1 primary: mean monthly gross long-short, word-count, value-weighted, 2015-2025",0.003092,-0.001611,0.007839,132,not detected,,
+"T2 primary: net Sharpe ratio, same book",0.370792,-0.341987,1.072532,132,not read (T1 did not pass),,
+"T3: encoder minus word-count, mean monthly gross",-0.003660,,,132,descriptive (T1 did not pass),-0.006005,-0.001390
+"T4: T1 statistic, 1996-2014 (published sample)",0.004079,,,228,descriptive,0.001211,0.007333
+"T5: placebo, T1 statistic",0.001979,,,132,includes zero,-0.002440,0.006163

@@ -350,3 +350,26 @@ was read.
     every acceptance time through 2001 (99.8%), and about a quarter in 2002, is exactly midnight: the index page gives a
     date without a time. Such a filing is treated as accepted after the close (item 42), so it is used one trading day
     later.
+
+## Part 10 results, 2026-12-04, after the tests were run once
+
+52. **After the tests, which were run once.** (a) Reporting. `reported.csv` counted rows, not months with a value. The
+    encoder book has values only from October 2014, because the encoder is computed only for filings needed by 2015-2025
+    signals, so its 1996-2014 row averaged 3 months while labelled 228. The table is now rebuilt from the saved monthly
+    series (`scripts/28_text_tests.py report`): it counts months with a value and reports a period for a book only if
+    the book has a value in at least 90% of its months. No test was run again and `tests.csv` is unchanged. (b) The
+    independent recomputation (`scripts/28b_text_recompute.py`) gives 0.306% a month for T1 against 0.309%, and 0.365
+    for T2 against 0.371. Holding-month returns agree in every month; the whole gap is in which stocks are held, from
+    two conventions the plan does not fix. The quintile cut (`pd.qcut` on ranks against the first floor(n k / 5) ranks)
+    puts one boundary stock in a different fifth in 111 of the 132 months. When a stock's 10-Q and 10-K become public on
+    the same day (21 stock-months in 18 months), the two scripts use a different one. Neither changes a reading, and the
+    tests script is kept as run. The largest monthly gap (0.63 percentage points, April 2017) is one such same-day pair:
+    in the recomputation it moves one stock out of the bottom fifth, which brings a large stock ranked 319 of 1,590 by
+    the tests script (cut at 318) into the short leg. (c) The 228 months of T4 include January 1996, when no stock yet
+    had a year-earlier pair and the book was empty (return 0); without it the T4 mean is 0.410% a month instead of
+    0.408%. (d) Optimizer addendum. Eight of the 20 grid points hold the full short leg in 1996-2014 (mean short at
+    least 0.90, the Part 5 rule): every point without a cost penalty and three with a small one. Of these, gamma 1 with
+    no cost penalty, the lowest risk aversion on the grid, has the best training net Sharpe ratio (0.04) and is
+    selected. Its 2015-2025 book is concentrated: the largest position averages 66% of capital (all of it in some
+    months) and about 20 stocks are held above 1%, so its volatility is 42% a year against 8% for the value-weighted
+    quintile book.
