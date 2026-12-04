@@ -56,3 +56,30 @@ def test_signals_tone_change_is_current_minus_year_earlier(tmp_path, monkeypatch
     out = pd.read_parquet(tmp_path / "signals.parquet")
     assert out.accession.tolist() == ["b"] and out.prior_accession.tolist() == ["a"]
     assert abs(out.tone_change.iloc[0] - 0.02) < 1e-12
+
+
+def test_filings_table_drops_folder_listings_and_stubs_and_reads_midnight_as_no_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(ts, "DATA", tmp_path)
+    base = {"cik": 1, "form": "10-Q", "status": "ok", "chars": 60000}
+    lines = [
+        {**base, "accession": "dir", "date_filed": "1997-05-01", "accepted": "1997-05-01 00:00:00",
+         "url": "https://www.sec.gov/Archives/edgar/data/1/", "chars": 1405},
+        {**base, "accession": "stub", "date_filed": "2004-05-03", "accepted": "2004-05-03 10:00:00", "url": "x.htm",
+         "chars": 27},
+        {**base, "accession": "old", "date_filed": "1998-05-01", "accepted": "1998-05-01 00:00:00", "url": "a.txt"},
+        {**base, "accession": "new", "date_filed": "2015-05-01", "accepted": "2015-05-01 15:59:00", "url": "b.htm"},
+        {**base, "accession": "late", "date_filed": "2016-05-02", "accepted": "2016-05-02 16:01:00", "url": "c.htm"},
+        {**base, "accession": "fix", "date_filed": "1996-05-01", "accepted": "1996-05-01 00:00:00",
+         "url": "https://www.sec.gov/Archives/edgar/data/1/", "chars": 1405},
+        {**base, "accession": "fix", "date_filed": "1996-05-01", "accepted": "1996-05-01 00:00:00", "url": "f.txt"},
+        {**base, "accession": "gone", "date_filed": "1999-05-03", "accepted": "1999-05-03 00:00:00",
+         "url": "https://www.sec.gov/Archives/edgar/data/1/", "chars": 1405},
+        {**base, "accession": "gone", "date_filed": "1999-05-03", "accepted": "1999-05-03 00:00:00",
+         "status": "no_document", "url": "g.txt"},
+        {"accession": "noindex", "cik": 1, "form": "10-Q", "date_filed": "2001-05-01", "status": "no_index_page"},
+    ]
+    (tmp_path / "manifest.jsonl").write_text("".join(pd.Series(lines).map(lambda d: __import__("json").dumps(d) + "\n")))
+    f = ts.filings_table().set_index("accession")
+    assert sorted(f.index) == ["fix", "late", "new", "old"]
+    assert f.public["old"] == pd.Timestamp("1998-05-02")      # midnight: after the close, so the next day
+    assert f.public["new"] == pd.Timestamp("2015-05-01") and f.public["late"] == pd.Timestamp("2016-05-03")

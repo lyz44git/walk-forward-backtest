@@ -44,6 +44,8 @@ def parse_index_page(page: str, form: str) -> tuple[str | None, str | None]:
             break
     if main and main.startswith("/ix?doc="):
         main = main[len("/ix?doc="):]
+    if main and main.endswith("/"):  # pre-2001 index pages link the form to the firm's folder, not to a document
+        main = None
     return (accepted.group(1).strip() if accepted else None), main
 
 
@@ -56,12 +58,18 @@ _SPACE = re.compile(r"[ \t\r\f\v ]+")
 _LINES = re.compile(r"\n\s*\n+")
 
 
-def clean_document(raw: str) -> str:
-    """Prose of a filing's main document: tables, inline-XBRL headers, scripts and markup removed."""
+_SGML_TYPE = re.compile(r"<TYPE>\s*([^\s<]+)", re.I)
+
+
+def clean_document(raw: str, form: str | None = None) -> str:
+    """Prose of a filing's main document: tables, inline-XBRL headers, scripts and markup removed. In a full .txt
+    submission the main document is the first whose <TYPE> is the form, or the first document when none is."""
     docs = _SGML_DOC.findall(raw)
-    if docs:  # a full .txt submission: keep the first document's text
-        inner = _SGML_TEXT.search(docs[0])
-        raw = inner.group(1) if inner else docs[0]
+    if docs:
+        typed = [d for d in docs if form and (t := _SGML_TYPE.search(d)) and t.group(1).upper() == form.upper()]
+        doc = typed[0] if typed else docs[0]
+        inner = _SGML_TEXT.search(doc)
+        raw = inner.group(1) if inner else doc
     text = _DROP_BLOCKS.sub(" ", raw)
     text = _HIDDEN.sub(" ", text)
     text = re.sub(r"<(br|p|div|tr|li|h\d)\b[^>]*>", "\n", text, flags=re.I)

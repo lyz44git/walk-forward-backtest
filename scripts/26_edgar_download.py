@@ -167,7 +167,7 @@ def fetch_one(s, row: dict) -> dict:
     doc = get(s, url)
     if doc is None:
         return {**rec, "status": "no_document", "url": url}
-    text = filings.clean_document(doc.content.decode("utf-8", errors="ignore"))
+    text = filings.clean_document(doc.content.decode("utf-8", errors="ignore"), form)
     out = DATA / "text" / str(cik) / f"{acc}.txt.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(gzip.compress(text.encode("utf-8")))
@@ -199,5 +199,44 @@ def fetch() -> None:
                           flush=True)
 
 
+def repair() -> None:
+    """Step 0 found that pre-2001 index pages link the form to the firm's folder, so the folder listing was saved in
+    place of the filing (design/deviations.md, item 51). Those filings are fetched again from the full submission; the
+    acceptance time already recorded is kept. A new manifest line supersedes the old one, so a stopped run resumes.
+    Optional argument: the number of filings to repair (a trial)."""
+    manifest = DATA / "manifest.jsonl"
+    m = pd.DataFrame([json.loads(x) for x in manifest.read_text().splitlines() if x.strip()])
+    m = m.drop_duplicates("accession", keep="last")
+    bad = m[(m.status == "ok") & m.url.fillna("").str.endswith("/")]
+    paths = pd.read_parquet(DATA / "filing_list.parquet").set_index("accession").path
+    todo = bad.assign(path=paths.reindex(bad.accession).to_numpy())
+    if len(sys.argv) > 2:
+        todo = todo.head(int(sys.argv[2]))
+    print(f"to repair: {len(todo)}", flush=True)
+    s = session()
+
+    def one(r: dict) -> dict:
+        rec = {k: r[k] for k in ("accession", "cik", "form", "date_filed", "accepted")}
+        url = f"{BASE}{r['path']}"
+        doc = get(s, url)
+        if doc is None:
+            return {**rec, "status": "no_document", "url": url}
+        text = filings.clean_document(doc.content.decode("utf-8", errors="ignore"), r["form"])
+        (DATA / "text" / str(r["cik"]) / f"{r['accession']}.txt.gz").write_bytes(gzip.compress(text.encode("utf-8")))
+        return {**rec, "status": "ok", "url": url, "chars": len(text)}
+
+    lock, n, t0 = threading.Lock(), 0, time.time()
+    with manifest.open("a") as log, ThreadPoolExecutor(max_workers=8) as pool:
+        for rec in pool.map(one, todo.to_dict("records")):
+            with lock:
+                log.write(json.dumps(rec) + "\n")
+                n += 1
+                if n % 500 == 0 or n == len(todo):
+                    log.flush()
+                    rate = n / (time.time() - t0)
+                    print(f"{n}/{len(todo)} repaired, {rate:.2f}/s, about {(len(todo) - n) / rate / 3600:.1f} h left",
+                          flush=True)
+
+
 if __name__ == "__main__":
-    {"index": index, "links": links, "list": listing, "fetch": fetch}[sys.argv[1]]()
+    {"index": index, "links": links, "list": listing, "fetch": fetch, "repair": repair}[sys.argv[1]]()

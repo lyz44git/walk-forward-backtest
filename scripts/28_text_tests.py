@@ -115,8 +115,8 @@ def step0() -> None:
         members = pd.read_parquet(WORK / "members.parquet")
         sched = pd.read_parquet(WORK / "sched.parquet")
         grid = signal_grid(members, sched, filings_by_stock(days))
-        grid["hold"] = sched.hold.to_numpy()[grid.week.to_numpy()]
-        cov = grid.groupby(grid.hold.dt.year).agg(stock_months=("valid", "size"), with_filing=("has_filing", "mean"),
+        grid["year"] = pd.PeriodIndex(sched.hold, freq="M").year.to_numpy()[grid.week.to_numpy()]  # hold is stored as text
+        cov = grid.groupby("year").agg(stock_months=("valid", "size"), with_filing=("has_filing", "mean"),
                                                   with_signal=("valid", "mean"))
         cov.to_csv(OUT / "step0_coverage_by_year.csv")
         out["link_rate_universe_stocks_with_a_cik"] = float(

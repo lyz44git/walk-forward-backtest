@@ -1,0 +1,30 @@
+{
+ "filings_listed": 265755,
+ "filings_downloaded_ok": 264468,
+ "download_status": {
+  "ok": 265406,
+  "no_index_page": 200,
+  "no_document": 149
+ },
+ "filings_with_year_earlier_pair": 224361,
+ "pair_gap_days": {
+  "count": 224361.0,
+  "mean": 364.4929288066999,
+  "std": 6.32973475958702,
+  "min": 300.0,
+  "1%": 343.0,
+  "5%": 356.0,
+  "50%": 364.0,
+  "95%": 372.0,
+  "99%": 381.0,
+  "max": 430.0
+ },
+ "median_characters": 97549.5,
+ "share_under_5000_characters": 0.0,
+ "negative_share_percentiles": {
+  "0.01": 0.002613975972604095,
+  "0.5": 0.013815282569306551,
+  "0.99": 0.03449942134031441
+ },
+ "link_rate_universe_stocks_with_a_cik": 0.9852970218274975
+}

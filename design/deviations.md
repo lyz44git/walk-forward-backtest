@@ -331,3 +331,22 @@ was read.
     whose negative share fell most and short the fifth where it rose most, value-weighted, with the same schedule, carry
     and costs. It is reported (reports/text/reported.csv) without a test or interval. The list includes words added up to
     2014, so the 1996-2014 tone result uses a list that was not fully available at the time.
+
+## Part 10 step 0, 2026-12-04, before any return was read
+
+51. **Step 0 findings and the changes they force.** (a) Pre-2001 filing index pages link the form to the firm's folder,
+    not to a document, so for 55,382 filings dated 1995 to mid-2000 the folder listing (1,405 characters of SEC
+    navigation text, the same for every filing) was saved in place of the filing. Every pair among them had a similarity
+    near one. The download now treats a folder link as no document, and those filings were fetched again from the full
+    submission; the main document is the first one whose type is the form (`scripts/26_edgar_download.py repair`).
+    55,379 were recovered and 3 had no document of the form. After the repair the word similarity of 1996-2000 pairs has
+    about the same distribution as in 2001-2003 (yearly medians 0.91 and 0.92), and two repaired filings read by hand (a
+    1996 10-K, a 1997 10-Q) are clean prose. No filing from 2001 on was affected, so neither is any signal of the
+    2015-2025 test period. (b) 938 main documents (0.35% of those downloaded; 3 of them after 2011) have fewer than
+    5,000 characters after cleaning: five paper-filing notices, and documents whose text sits inside tables, which the
+    cleaning removes, or, for 244 repaired 1990s 10-Qs, in the submission's other documents, leaving a cover page or a
+    table of contents. Filings under 5,000 characters are not used (the length distribution has its trough between 2,500
+    and 7,500). A stock whose latest filing is dropped keeps its previous signal, within the 100-day carry. (c) Almost
+    every acceptance time through 2001 (99.8%), and about a quarter in 2002, is exactly midnight: the index page gives a
+    date without a time. Such a filing is treated as accepted after the close (item 42), so it is used one trading day
+    later.

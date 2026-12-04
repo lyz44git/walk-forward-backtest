@@ -29,6 +29,7 @@ DATA = Path(os.environ.get("EDGAR_DATA_DIR", "/Volumes/LaCie 3/edgar_data"))
 ANNUAL = {"10-K", "10-K405", "10-KSB"}
 N_FEATURES = 2 ** 20
 TOKEN = r"(?u)\b[a-z][a-z]+\b"
+MIN_CHARS = 5000  # deviations item 51
 ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
 REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 CHUNK = 256
@@ -45,9 +46,13 @@ def filings_table() -> pd.DataFrame:
     """Filings downloaded with their main document, with the time each became public (deviations item 42)."""
     rows = [json.loads(line) for line in (DATA / "manifest.jsonl").read_text().splitlines() if line.strip()]
     m = pd.DataFrame(rows)
-    m = m[m.status == "ok"].drop_duplicates("accession", keep="last")
+    m = m.drop_duplicates("accession", keep="last")
+    # deviations item 51: a folder listing saved in place of a filing, and a main document under MIN_CHARS characters
+    # of prose (a cover page, a paper-filing notice, or a document laid out entirely as tables), are not used
+    m = m[(m.status == "ok") & ~m.url.fillna("").str.endswith("/") & (m.chars >= MIN_CHARS)]
     accepted = pd.to_datetime(m.accepted, errors="coerce")
     filed = pd.to_datetime(m.date_filed)
+    accepted = accepted.mask(accepted == accepted.dt.normalize())  # midnight is a date without a time (item 51)
     accepted = accepted.fillna(filed + pd.Timedelta(hours=17))  # no acceptance time: treated as after the close
     public = accepted.dt.normalize() + pd.to_timedelta((accepted.dt.hour >= 16).astype(int), unit="D")
     out = m.assign(date_filed=filed, accepted=accepted, public=public,

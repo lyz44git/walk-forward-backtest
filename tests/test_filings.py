@@ -50,3 +50,24 @@ def test_cleaning_full_submission_keeps_first_document():
            "<DOCUMENT><TYPE>EX-27<TEXT>Exhibit text</TEXT></DOCUMENT></SEC-DOCUMENT>")
     text = filings.clean_document(raw)
     assert text == "Annual report prose."
+
+
+OLD_PAGE = """<div class="infoHead">Accepted</div>
+<div class="info">1997-12-31 00:00:00</div>
+<table class="tableFile" summary="Document Format Files">
+<tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>
+<tr><td>1</td><td></td><td><a href="/Archives/edgar/data/825410/"></a></td><td>10-K</td><td>&nbsp;</td></tr>
+<tr><td>&nbsp;</td><td>Complete submission text file</td><td><a href="/Archives/edgar/data/825410/0000825410-97-000006.txt">0000825410-97-000006.txt</a></td><td>&nbsp;</td><td>97 kB</td></tr>
+</table>"""
+
+
+def test_pre_2001_index_page_link_to_folder_is_not_a_document():
+    assert filings.parse_index_page(OLD_PAGE, "10-K") == ("1997-12-31 00:00:00", None)
+
+
+def test_cleaning_full_submission_picks_the_document_of_the_form():
+    raw = ("<SEC-DOCUMENT><DOCUMENT><TYPE>CORRESP\n<TEXT>Cover letter.</TEXT></DOCUMENT>"
+           "<DOCUMENT><TYPE>10-K405\n<SEQUENCE>2\n<TEXT>Annual report prose.</TEXT></DOCUMENT></SEC-DOCUMENT>")
+    assert filings.clean_document(raw, "10-K405") == "Annual report prose."
+    assert filings.clean_document(raw) == "Cover letter."
+    assert filings.clean_document(raw, "10-Q") == "Cover letter."
