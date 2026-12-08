@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-DATA = Path(os.environ.get("EDGAR_DATA_DIR", "/Volumes/LaCie 3/edgar_data"))
+DATA = Path(os.environ.get("EDGAR_DATA_DIR", "data/edgar"))
 ANNUAL = {"10-K", "10-K405", "10-KSB"}
 N_FEATURES = 2 ** 20
 TOKEN = r"(?u)\b[a-z][a-z]+\b"

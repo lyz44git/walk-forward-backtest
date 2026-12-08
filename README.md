@@ -9,8 +9,8 @@ with the spread charge halved. Its ranking has a mean weekly rank correlation of
 work reads as a return to providing liquidity. In large stocks since 2001, on a sample already examined, a slower rule fixed in
 advance cuts the spread cost from 14 to 3 bps a week and the return before costs from 17 to 8. The mean of the two models' net
 Sharpe ratios is 0.15 (98⅓% interval −0.30 to 0.60), and its gain over weekly rebalancing, 0.07, is not distinguishable from
-zero. This repository records that study, from 49 industry portfolios and 30 ETFs to 13,000 stocks and to tick data, with
-every plan written before its numbers. No result here is a deployable strategy.
+zero. This repository records that study, from 49 industry portfolios and 30 ETFs to 13,000 stocks, to tick data and to the text
+of 264,000 company filings, with every plan written before its numbers. No result here is a deployable strategy.
 
 [![tests](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml/badge.svg)](https://github.com/lyz44git/walk-forward-backtest/actions/workflows/tests.yml)
 
@@ -36,12 +36,13 @@ tests whether carry improves on the historical mean after hedging level and slop
 | 7 | What does a wider cross-section add? | Log-log slope of the Sharpe ratio on breadth 0.25–0.36, below the 0.5 of independent bets | [Limits](docs/industries_and_etfs.md#what-stands-between-this-signal-and-a-strategy), [Stage 1](#part-7-what-breadth-is-worth-reportsbreadth) |
 | 8 | And on the other side of the spread? | A simulated passive quote loses in all seven scenarios; 10 ms of latency cuts fills from 54 to 32 million shares | [Part 6](#part-6-what-the-etfs-cost-to-trade-reportstick), [Part 8](#part-8-would-the-quote-have-been-filled-reportsmarket_making) |
 | 9 | What does transferring risk cost? | Hedging error falls with the square root of rebalancing frequency (slope −0.49); implied variance exceeds realized by 96.7 squared volatility points (44.5 to 143.7) | [Part 9](#part-9-is-the-price-right-and-what-does-the-hedge-cost-reportspricing) |
+| 10 | Does a published text signal outlast its publication? | Firms whose 10-K and 10-Q text changed least minus those whose text changed most: 0.41% a month before costs in 1996–2014 (0.12 to 0.73) and 0.31% in 2015–2025 (−0.16 to 0.78), not detected | [Part 10](#part-10-text-changes-in-10-k-and-10-q-filings-reportstext) |
 
 [How this compares with published work](#how-this-compares-with-published-work) · [What this study does not have](#what-this-study-does-not-have) · [Verification and reproduction](docs/reproduce.md) · [The first study, Parts 1 to 4](docs/industries_and_etfs.md)
 
-**How the parts fit.** *Signal*: Parts 1 and 4, and the placebo of Part 7. *Cost and speed*: Parts 2, 3, 5 and 6, and Stage 3 of
+**How the parts fit.** *Signal*: Parts 1 and 4, and the placebo of Part 7. *Cost and speed*: Parts 2, 3, 5, 6 and 6b, and Stage 3 of
 Part 7. *Breadth and era*: the limits analysis of the first study and Stages 1 and 2 of Part 7. *The other side of the trade*:
-Parts 8 and 9. Parts 1 to 4 are on [their own page](docs/industries_and_etfs.md).
+Parts 8 and 9. *Text*: Part 10. Parts 1 to 4 are on [their own page](docs/industries_and_etfs.md).
 
 ## The first study: 49 industries and 30 ETFs
 
@@ -136,6 +137,46 @@ small marketable order on NASDAQ on these days, and the ETF results are read at 
    early years of the sample. No number in Parts 1 to 5 is changed.
 5. **Not measured.** The opening auction on the primary listing exchange (most of these ETFs list on NYSE Arca),
    orders larger than the displayed depth, and any other day.
+
+### Part 6b: three further days, and large stocks (`reports/tick6b/`)
+
+Part 6 rests on two days and on ETFs. Part 6b runs the same parser and measures, unchanged, on the next three sessions
+in NASDAQ's sample directory that this project had not read, 16, 17 and 18 December 2025 (855, 941 and 875 million
+messages), and adds the 100 largest U.S. common stocks, to set the measured cost of a small marketable order beside the
+half-spread that the stock books of Part 7 charge. The plan is
+[`design/tick_costs_extension_plan.md`](design/tick_costs_extension_plan.md) (SHA-256 `20f28e95424f…`), committed before
+any of these days was downloaded.
+
+| 30 ETFs, NASDAQ, 9:30–16:00 | 16 Dec 2025 | 17 Dec 2025 | 18 Dec 2025 |
+|---|---|---|---|
+| **Effective half-spread, mean over ETFs (E1)** | **0.57 bps** | **0.62 bps** | **0.63 bps** |
+| Median (range) over ETFs | 0.52 (0.09–1.19) | 0.53 (0.09–1.65) | 0.53 (0.08–2.13) |
+| Quoted half-spread, whole session / first five minutes | 0.72 / 1.29 | 0.72 / 1.43 | 0.70 / 1.21 |
+| Midpoint move with the order after 1 / 5 minutes | 0.93 / 0.94 | 0.94 / 0.91 | 0.98 / 0.83 |
+| Realized half-spread after 5 minutes | −0.35 | −0.29 | −0.20 |
+
+| 98 large stocks, mean over stocks, bps | 16 Dec 2025 | 17 Dec 2025 | 18 Dec 2025 |
+|---|---|---|---|
+| Effective half-spread measured from ITCH | 1.59 | 1.62 | 1.64 |
+| Cost-model value: half the 21-day mean CRSP closing quoted spread | 1.29 | 1.29 | 1.29 |
+| **Difference, ITCH minus cost model (E2), with 95% CI over stocks** | **+0.30 (0.15 to 0.46)** | **+0.34 (0.19 to 0.48)** | **+0.35 (0.20 to 0.51)** |
+| Midpoint move with the order after 5 minutes | 2.21 | 2.07 | 2.37 |
+
+1. **The ETF result holds on three more days (E1).** The mean is below 2 bps on all three, so over five days it is
+   0.57–0.63 bps. One ETF on one day is above 2 bps (DBC, 2.13 bps on 18 December); the rule is on the mean.
+2. **For the largest stocks the cost model is not conservative (E2).** The measured half-spread exceeds the cost-model
+   value by 0.30–0.35 bps, with every interval above zero. The plan's rule had two statements, "conservative" and
+   "within 25%". The first fails, and the second did not say which value is the base: the gap is inside 25% on all three
+   days against the ITCH mean and outside it on two days against the cost-model mean. Neither statement is made
+   ([`design/deviations.md`](design/deviations.md), item 48).
+3. **What that does and does not touch.** These are the 98 largest stocks, where the charge is about 1.3 bps. The Stage 3
+   books hold stocks above the NYSE median and were charged 6.2 bps on their traded weight; those stocks were not measured
+   here. As in Part 6, the midpoint moves by more than the half-spread within five minutes.
+4. **98, not 100.** Both Berkshire Hathaway share classes passed the plan's ticker screen and are not NASDAQ symbols, so
+   they are left out under the plan's not-found rule (item 47). Per-stock values are not published, because the cost-model
+   side derives from licensed data; only means over stocks are.
+5. **Not measured**, as in Part 6: auctions, orders larger than the displayed depth, other venues. No number in Parts 1
+   to 9 is changed.
 
 ## Part 7. What breadth is worth (`reports/breadth/`)
 
@@ -355,6 +396,79 @@ and September 2008 lost 6,282 and 6,007, about 65 and 62 times the average month
 variance swap struck at the squared VIX, before any cost. No option quote, spread, margin or early exercise enters, so it
 is not the return of selling options.
 
+## Part 10. Text changes in 10-K and 10-Q filings (`reports/text/`)
+
+Parts 1 to 9 use prices and accounts. Part 10 reads text. Cohen, Malloy and Nguyen (2020, *Journal of Finance*, "Lazy
+Prices") report that firms whose annual and quarterly reports change little from the year before earn more than firms whose
+reports change a lot; their working paper's sample ends in 2014. Part 7 found that published predictors keep about half of
+their return after publication. Part 10 asks whether this one is still there from January 2015 to December 2025, on the
+Stage 2 universe and with its costs. The plan is [`design/text_signal_plan.md`](design/text_signal_plan.md) (SHA-256
+`819e6da514f8…`), committed before any filing was downloaded; later choices are items 39 to 46 and 49 to 53 of
+[`design/deviations.md`](design/deviations.md), each recorded before the step it affects unless the item says otherwise.
+Neither that paper nor Loughran and McDonald (2011) is replicated: universe, breakpoints and measures differ.
+
+**Data.** Filings come from SEC EDGAR (public domain), fetched within its fair-access limits with a declared research
+contact. Of 265,755 10-K and 10-Q filings of 8,351 firms linked to the Stage 2 universe, 1995 to 2025, 264,468 main
+documents were downloaded and kept after cleaning (exhibits, tables and XBRL removed; documents under 5,000 characters
+dropped), and 224,361 have the same firm's same form filed about a year earlier (median gap 364 days). 98.5% of universe
+stocks link to a CIK, and from 2015 to 2025 a signal is available for 82–92% of eligible stock-months. Filing text is not
+redistributed here. Returns and costs are the Stage 2 files (CRSP through WRDS), unchanged.
+
+**Signals, fixed in advance.** *Word-count similarity* (primary): the cosine between the term-count vectors of a filing
+and the one a year earlier. *Encoder similarity*: the cosine between the two filings' mean embeddings of 256-token pieces,
+from the frozen open model `all-MiniLM-L6-v2` at a pinned revision. *Tone change*: the change in the share of
+Loughran-McDonald negative words. *Placebo*: the word-count similarity against the year-earlier filing of a different firm,
+drawn at random from the same size fifth and form type. At each month end, stocks with a price of at least $5 and a market
+value above the NYSE 20th percentile are sorted into fifths; the book is long the fifth whose text changed least and short
+the fifth whose text changed most, value-weighted, and held for a month.
+
+**Order of work.** Step 0 (counts, coverage, the gap between paired filings, filings read by hand) ran before any return
+was joined. It found that 55,382 filings dated before mid-2000 had been saved as a page of SEC navigation text, which
+made every pair among them look unchanged; they were fetched again from the full submission, and 55,379 were recovered
+(item 51). The tests were then run once. Intervals are paired stationary bootstrap, mean block six months, 50,000 draws.
+
+| Test | Estimate | Interval | Reading |
+|---|---|---|---|
+| **T1 (primary): mean monthly return before costs, long minus short, 2015–2025 (132 months)** | **+0.31%** | **97.5%: −0.16% to +0.78%** | **Not detected after publication** |
+| **T2 (primary): net Sharpe ratio of the same book** | +0.37 | 97.5%: −0.34 to +1.07 | Not read, because T1 did not pass |
+| T3: encoder similarity minus word-count similarity, mean monthly return | −0.37% | 95%: −0.60% to −0.14% | Descriptive |
+| T4: the T1 statistic in 1996–2014, the published sample (228 months) | +0.41% | 95%: +0.12% to +0.73% | Descriptive |
+| T5: the T1 statistic for the placebo | +0.20% | 95%: −0.24% to +0.62% | Includes zero, as the plan requires |
+
+1. **After publication the difference is not detected.** The estimate for 2015–2025 is 0.31% a month, three quarters of
+   the 0.41% of 1996–2014, and its interval includes both zero and 0.41%. Under the plan this is "not detected after
+   publication", not evidence of no effect: with 132 months the standard error of an annualized Sharpe ratio is about
+   0.30, and the plan stated before the data that a true value of 0.5 would be detected about two times in five.
+2. **On the published sample the direction is there, and costs take most of it.** From 1996 to 2014 the book earns 0.41%
+   a month before costs (0.12% to 0.73%) and 0.11% after spread and borrow costs, a net Sharpe ratio of 0.14. This is
+   descriptive, and far below the up to 188 bps a month of abnormal return in the paper, which is measured differently.
+3. **The encoder ranks worse than counting words.** Its book earns −0.06% a month before costs in 2015–2025, and the
+   difference from the word-count book is −0.37% (−0.60% to −0.14%). The reading is descriptive because T1 did not pass.
+   The encoder is not fine-tuned and its training data may include filings from the test period.
+4. **The placebo passes its check.** Its interval includes zero, so the pipeline was not flagged. Its point estimate,
+   0.20%, is not small beside T1's 0.31%; the two are not compared by a test.
+5. **Tone change shows nothing in the expected direction.** Long the firms whose negative-word share fell most, the book
+   returns −0.19% a month before costs in 2015–2025 and −0.03% in 1996–2014. It is reported without a test, and the word
+   list includes words added up to 2014 (item 50).
+6. **Independent recomputation.** Separate code gives 0.306% for T1 against 0.309%, and 0.365 for T2 against 0.371
+   ([`scripts/28b_text_recompute.py`](scripts/28b_text_recompute.py)). The gap comes from two conventions the plan does
+   not fix (which fifth a boundary stock falls in, and which filing is used when a 10-K and a 10-Q become public on the
+   same day); neither changes a reading (item 52).
+7. **The optimizer addendum, descriptive.** The Part 5 optimizer on the word-count signal, with its settings chosen on
+   1996–2014, selects the lowest risk aversion and no cost penalty. Its 2015–2025 book is concentrated (the largest
+   position averages 66% of capital): volatility 42% a year against 8% for the fifths, and a net Sharpe ratio of 0.15
+   against 0.37. This is reported, not corrected after the fact.
+
+**Reported, not tested** ([`reports/text/reported.csv`](reports/text/reported.csv)). After costs the value-weighted book
+earns 0.25% a month in 2015–2025, with turnover of 12 times a year. Equal-weighted, the book earns 0.34% a month before
+costs and 0.24% after in 2015–2025, and 0.30% before and −0.16% after in 1996–2014. Pooled over 1996–2025 the
+value-weighted book earns 0.37% before costs and 0.16% after, a net Sharpe ratio of 0.22. The plan's results by size group
+were not produced and are not added after the results were seen (item 53).
+
+**What this cannot show.** It is one signal family on one universe, tested once. A firm whose CIK changed is linked only
+through its current one, acceptance times before 2002 are dates without a time, and the costs have no market impact. No
+result here is a deployable strategy.
+
 ## How this compares with published work
 
 Each line sets a number measured here beside a published result. The samples, horizons and methods differ, so the comparison
@@ -370,6 +484,7 @@ is of economic interpretation, the statistics are on different scales, and nothi
 | 162 published predictors keep 50% of their mean return after publication | McLean and Pontiff (2016, *JF*): returns of 97 predictors are about 58% lower after publication than in the original samples |
 | Before costs the small and micro-cap books score higher than the large-cap book; after costs the micro-cap book is worst | Hou, Xue and Zhang (2020, *RFS*): with NYSE breakpoints and value weights 65% of 452 anomalies fail the 1.96 hurdle, and 96% of those built on trading frictions. Avramov, Cheng and Metzker (2023, *Management Science*): the profits of their deep-learning portfolios come mainly from stocks that are hard to arbitrage and fall further with trading costs |
 | Net Sharpe 0.15, not distinguishable from zero | Chen and Velikov (2023, *Journal of Financial and Quantitative Analysis*): across 204 anomalies, the average expected return is about 4 bps a month after effective spreads, post-publication decay and the modern era of trading |
+| Firms whose filing text changed least minus most: 0.41% a month before costs in 1996–2014; 0.31% in 2015–2025, not detected | Cohen, Malloy and Nguyen (2020, *JF*): a portfolio short firms that change their 10-K and 10-Q text and long those that do not earns up to 188 bps a month in abnormal returns |
 | A passive quote loses more with 10 ms of latency | Baron, Brogaard, Hagströmer and Kirilenko (2019, *JFQA*): differences in relative latency explain much of the difference in performance among high-frequency traders |
 
 ## What this study does not have
@@ -380,7 +495,7 @@ These are inputs this study lacks. They are listed as limits of the evidence, wi
 |---|---|---|---|
 | Execution | Every trade pays half the quoted spread at the close | Frazzini, Israel and Moskowitz (working paper, *Trading Costs*) estimate, from about $1.7 trillion of one institutional manager's live trades, mostly in large stocks and executed patiently, costs well below those implied by academic cost models | Literature |
 | Side of the spread | Pays it | A market maker earns it, and depends on speed and fees | Part 8; Baron et al. (2019) |
-| Information | Daily prices and annual or quarterly accounts | Intraday data, analyst forecasts and other data not in prices | Literature; in Stages 2 and 3 the accounting features move the net Sharpe ratio up, descriptively |
+| Information | Daily prices, annual or quarterly accounts and, in Part 10, the text of annual and quarterly filings | Intraday data, analyst forecasts and other data not in prices | Literature; in Stages 2 and 3 the accounting features move the net Sharpe ratio up, descriptively |
 | Number of signals | One forecast, traded alone | Many signals combined, so that trades offset | Stage 1: the Sharpe ratio rises from 0.80 to 0.93 between 16 and 32 predictors |
 | Cost in the model | Forecast first, trade second | Trading cost inside the objective (Jensen, Kelly, Malamud and Pedersen, *RFS*) | Literature |
 | Borrow | A flat 50 bps a year, with availability not checked | Stock-by-stock borrow quotes | Assumption |
@@ -392,17 +507,20 @@ percentile 1.1% to 1.3%, and the cost model has no market impact.
 ## Verification and reproduction
 
 The tests, the independent recomputations, the Linux recomputation and the commands that rebuild each part are on
-[their own page](docs/reproduce.md). Stages 2 and 3 of Part 7 need a WRDS subscription to rebuild; their aggregate tables are
-in `reports/breadth/`.
+[their own page](docs/reproduce.md). Stages 2 and 3 of Part 7, the stock side of Part 6b and
+Part 10 need a WRDS subscription to rebuild; their aggregate tables are in `reports/breadth/`, `reports/tick6b/` and
+`reports/text/`.
 
 ## Limitations
 
 - **Execution and borrow.** Stock costs are quoted half-spreads, with a range-based estimate where quotes are missing, and a
   flat 50 bps a year of borrow. There is no market impact and no check that a short could be borrowed. The ETF costs of
-  Parts 1 to 5 are an assumed level; Part 6 measures small orders on NASDAQ on two days.
+  Parts 1 to 5 are an assumed level; Parts 6 and 6b measure small orders on NASDAQ on five days. On the 98 largest stocks
+  the measured half-spread was 0.30–0.35 bps above the cost model on three days (Part 6b).
 - **Samples already examined.** Stage 3, the second rebalancing design (Part 2) and the optimizer (Part 5) were planned after
-  earlier results on the same weeks were known. They are prespecified comparisons, not independent confirmation.
-- **Tick data.** Parts 6 and 8 use one venue and five days of December 2025, and the simulated quote does not change anyone
+  earlier results on the same weeks were known. They are prespecified comparisons, not independent confirmation. Part 10
+  reads text for the first time, on returns already examined in Part 7.
+- **Tick data.** Parts 6, 6b and 8 use one venue and eight days of December 2025, and the simulated quote does not change anyone
   else's behavior.
 - **The first study.** The ETF universe is today's surviving funds, and the industry files are not point-in-time
   ([details](docs/industries_and_etfs.md#limitations-of-the-first-study)).
@@ -410,9 +528,10 @@ in `reports/breadth/`.
 ## License
 
 Code is released under the MIT License (see `LICENSE`). Yahoo Finance, Kenneth French and NASDAQ data are not
-covered and are not redistributed here.
+covered and are not redistributed here. SEC EDGAR filings are public; their text is not redistributed here. The
+Loughran-McDonald Master Dictionary (Notre Dame SRAF, free for academic research) is not part of this repository.
 
-**WRDS.** Wharton Research Data Services (WRDS) was used in preparing this repository's Part 7, Stage 2 and Stage 3 studies. This service and the
+**WRDS.** Wharton Research Data Services (WRDS) was used in preparing this repository's Part 7 (Stages 2 and 3), Part 6b and Part 10 studies. This service and the
 data available thereon constitute valuable intellectual property and trade secrets of WRDS and/or its third-party suppliers.
 CRSP and Compustat data are used for academic research only and are not redistributed here.
 

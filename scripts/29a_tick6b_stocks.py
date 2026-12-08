@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from qmb import breadth as br  # noqa: E402
 from qmb import breadth_stage2 as s2  # noqa: E402
 
-WRDS = Path(os.environ.get("WRDS_DATA_DIR", "/Volumes/LaCie 3/wrds_data"))
+WRDS = Path(os.environ.get("WRDS_DATA_DIR", "data/wrds"))
 OUT = ROOT / "tmp" / "tick6b"
 PICK_DAY, COST_DAY, N = pd.Timestamp("2025-11-28"), pd.Timestamp("2025-12-15"), 100
 

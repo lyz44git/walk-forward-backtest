@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from qmb import breadth, breadth_stage2 as s2, native  # noqa: E402
 
 DATA = Path(os.environ["WRDS_DATA_DIR"])
-EDGAR = Path(os.environ.get("EDGAR_DATA_DIR", "/Volumes/LaCie 3/edgar_data"))
+EDGAR = Path(os.environ.get("EDGAR_DATA_DIR", "data/edgar"))
 WORK = DATA / "work" / "text"
 OUT = ROOT / "reports" / "text"
 FIRST_YEAR = 1994

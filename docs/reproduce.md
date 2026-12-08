@@ -70,6 +70,16 @@
   length, every execute, cancel, delete and replace matched an earlier order, no price level went negative, and
   the book never crossed (`reports/tick/checks.csv`).
 
+- **Filing text (Part 10):** `tests/test_filings.py` (6 tests), `tests/test_text_signals.py` (5) and `tests/test_text_tests.py` (5)
+  cover, on text and panels built by hand: the EDGAR index and the cleaning (tables and hidden XBRL removed, the document of
+  the form picked from a full submission, a folder link rejected), the year-earlier pairing, the hashed cosine against the
+  exact one, the tone counts, the monthly schedule, the 100-day carry, the value-weighted fifths, the placebo pairing and
+  the report table. The T1 and T2 point estimates were recomputed with
+  separate code (`scripts/28b_text_recompute.py`): 0.306% against 0.309% a month and 0.365 against 0.371, with the gap traced
+  to two conventions the plan does not fix (`design/deviations.md`, item 52).
+- **Part 6b:** on all three days every message the parser read had its specified length, every execute, cancel, delete and
+  replace matched an earlier order, no price level went negative, and the book never crossed (`reports/tick6b/checks.csv`).
+
 ## Reproduce
 
 Run from the repository root.
@@ -145,10 +155,27 @@ python3 scripts/20_market_making.py --test
 python3 scripts/18_pricing_hedging.py
 python3 scripts/18b_fd_refinement.py   # follow-up: the two finite-difference checks on finer grids
 python3 scripts/19_variance_premium.py --step0 && python3 scripts/19_variance_premium.py
+
+# Part 6b: three more ITCH days; the stock side needs the WRDS files of Stage 2
+WRDS_DATA_DIR=<folder> python3 scripts/29a_tick6b_stocks.py
+python3 scripts/29_tick_costs_6b.py
+
+# Part 10: needs the WRDS files of Stage 2, a contact address for SEC's fair-access policy, and about a day of downloading.
+# Cleaned text goes to EDGAR_DATA_DIR, outside the repository. LM_DICTIONARY points to the Loughran-McDonald CSV.
+export WRDS_DATA_DIR=<folder> EDGAR_DATA_DIR=<folder> SEC_CONTACT=<your_address> LM_DICTIONARY=<file>
+WRDS_USERNAME=<your_username> python3 scripts/26a_wrds_links.py
+for step in index links list fetch repair; do python3 scripts/26_edgar_download.py $step; done
+for step in vectors tone pairs encode signals; do python3 scripts/27_text_signals.py $step; done
+python3 scripts/28_text_tests.py prepare && python3 scripts/28_text_tests.py step0
+python3 scripts/28_text_tests.py tests      # the tests, run once
+python3 scripts/28_text_tests.py report
+python3 scripts/28b_text_recompute.py
+python3 scripts/28c_text_optimizer.py
 ```
 
 Raw data are not redistributed: Yahoo data are for personal use, the Ken French files can be downloaded
-from the library, and the NASDAQ ITCH sample files are read from NASDAQ's site; only per-ETF aggregates are kept.
+from the library, and the NASDAQ ITCH sample files are read from NASDAQ's site; only per-ETF aggregates and means over stocks are kept. EDGAR
+filings are read from the SEC's site and their text is not kept in the repository.
 
 To run the tests in a Linux container:
 
@@ -164,10 +191,10 @@ docker run --rm walk-forward-backtest
 ```
 design/             preregistration.json and deviations.md (Part 1); rebalancing_v2_plan.md, rebalancing_v1_* (Part 2);
                     label_horizon_plan.md (Part 3); nonprice_features_plan.md (Part 4); portfolio_optimizer_plan.md (Part 5);
-                    tick_costs_plan.md (Part 6); breadth_plan.md and breadth_stage3_plan.md (Part 7); the plans of Parts 8 and 9
+                    tick_costs_plan.md and tick_costs_extension_plan.md (Parts 6 and 6b); breadth_plan.md and breadth_stage3_plan.md (Part 7); the plans of Parts 8 and 9; text_signal_plan.md (Part 10)
 src/qmb/            data.py (loaders), engine.py (schedule, features, walk-forward, portfolios), stats.py (metrics),
                     nonprice.py (Part 4 features), attribution.py (factor regressions); breadth.py, breadth_factors.py,
-                    breadth_stage2.py, breadth_stage3.py (Part 7); pricing.py (Part 9)
+                    breadth_stage2.py, breadth_stage3.py (Part 7); pricing.py (Part 9); filings.py (Part 10)
 src/qmb/rebalance/  cases.py (targets), env.py (accounting, simulator), rules.py (rank buffer, smoothing), ppo.py, splits.py,
                     optimizer.py (Part 5: Ledoit–Wolf, weekly convex problem)
 native/             qmb_kernels.cpp (stationary bootstrap, portfolio accounting; C++17, C ABI), build.py; bindings in src/qmb/native.py;
@@ -178,12 +205,14 @@ scripts/            01 download · 02 data checks · 03 backtests + robustness �
                     15 C++ kernels: parity and timing · 16 portfolio optimizer (Part 5) · 17 tick costs (Part 6)
                     18, 18b pricing and hedging · 19 variance premium (Part 9) · 20 market making (Part 8)
                     21, 21b published predictors · 22 WRDS download · 23, 24, 24b stocks · 25, 25b slow trading (Part 7)
+                    26, 26a EDGAR download and links · 27 text signals · 28, 28b, 28c tests, recomputation, optimizer (Part 10)
+                    29, 29a three more ITCH days and large stocks (Part 6b)
 tests/              synthetic-data tests of the engine and the rebalancing rules; test_native.py checks the C++ kernels;
                     test_optimizer.py checks the Part 5 optimizer; test_itch.py the Part 6 parser; test_breadth*.py Part 7;
-                    test_market_making.py Part 8; test_pricing.py Part 9
+                    test_market_making.py Part 8; test_pricing.py Part 9; test_filings.py, test_text_*.py Part 10
 reports/            result tables (CSV/JSON) and figures; reports/rebalancing/ (Part 2); reports/diagnostics/, reports/horizon/ (Part 3);
                     reports/optimizer/ (Part 5); reports/tick/ (Part 6); reports/breadth/ (Part 7); reports/market_making/ (Part 8);
-                    reports/pricing/ (Part 9)
+                    reports/pricing/ (Part 9); reports/text/ (Part 10); reports/tick6b/ (Part 6b)
 docs/               the first study (Parts 1 to 4) and this page
 data/, tmp/         raw and clean data, caches, logs (git-ignored)
 ```

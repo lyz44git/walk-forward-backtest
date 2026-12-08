@@ -304,7 +304,7 @@ was read.
     letters-only screen kept them; BRK is not a NASDAQ symbol and had no execution on 16 December, so both are left out
     under the plan's not-found rule. A symbol with no displayed execution on a day is treated as not found that day.
 48. **Reading rule E2, found after the results.** "Within 25% of each other" does not say which value is the base. Measured
-    against the cost-model mean the gap is 23.5%, 26.1% and 27.4% on the three days (two days outside 25%); measured
+    against the cost-model mean the gap is 23.5%, 26.0% and 27.4% on the three days (two days outside 25%); measured
     against the ITCH mean it is 19.0%, 20.7% and 21.5% (all inside). Neither statement of the rule is made. What is
     reported is the measured difference: the ITCH mean exceeds the cost-model mean by 0.30 to 0.35 bps, with 95% intervals
     above zero on all three days, so for these 98 stocks on these days the cost model is not conservative.
@@ -373,3 +373,10 @@ was read.
     selected. Its 2015-2025 book is concentrated: the largest position averages 66% of capital (all of it in some
     months) and about 20 stocks are held above 1%, so its volatility is 42% a year against 8% for the value-weighted
     quintile book.
+
+## Part 10 write-up, 2026-12-08
+
+53. **Size groups; a rounding.** The plan says results by size group are reported. They were not produced:
+    `reports/text/reported.csv` has the value- and equal-weighted books and the encoder, tone and placebo books by period,
+    with no size split, and none is added after the results were seen. In item 48 the second gap against the cost-model
+    mean was written 26.1%; the value in `reports/tick6b/summary.csv` gives 26.0% (0.3352 over 1.2873), corrected there.

@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from qmb import filings  # noqa: E402
 
-DATA = Path(os.environ.get("EDGAR_DATA_DIR", "/Volumes/LaCie 3/edgar_data"))
-WRDS = Path(os.environ.get("WRDS_DATA_DIR", "/Volumes/LaCie 3/wrds_data"))
+DATA = Path(os.environ.get("EDGAR_DATA_DIR", "data/edgar"))
+WRDS = Path(os.environ.get("WRDS_DATA_DIR", "data/wrds"))
 BASE = "https://www.sec.gov/Archives/"
 YEARS = range(1995, 2026)
 RATE = 9.0
