@@ -70,11 +70,11 @@
   length, every execute, cancel, delete and replace matched an earlier order, no price level went negative, and
   the book never crossed (`reports/tick/checks.csv`).
 
-- **Filing text (Part 10):** `tests/test_filings.py` (6 tests), `tests/test_text_signals.py` (5) and `tests/test_text_tests.py` (5)
+- **Filing text (Part 10):** `tests/test_filings.py` (6 tests), `tests/test_text_signals.py` (5) and `tests/test_text_tests.py` (6)
   cover, on text and panels built by hand: the EDGAR index and the cleaning (tables and hidden XBRL removed, the document of
   the form picked from a full submission, a folder link rejected), the year-earlier pairing, the hashed cosine against the
-  exact one, the tone counts, the monthly schedule, the 100-day carry, the value-weighted fifths, the placebo pairing and
-  the report table. The T1 and T2 point estimates were recomputed with
+  exact one, the tone counts, the monthly schedule, the 100-day carry, the value-weighted fifths, the placebo pairing,
+  the report table and the size labels. The T1 and T2 point estimates were recomputed with
   separate code (`scripts/28b_text_recompute.py`): 0.306% against 0.309% a month and 0.365 against 0.371, with the gap traced
   to two conventions the plan does not fix (`design/deviations.md`, item 52).
 - **Part 6b:** on all three days every message the parser read had its specified length, every execute, cancel, delete and
@@ -171,6 +171,7 @@ python3 scripts/28_text_tests.py tests      # the tests, run once
 python3 scripts/28_text_tests.py report
 python3 scripts/28b_text_recompute.py
 python3 scripts/28c_text_optimizer.py
+python3 scripts/28d_text_size_groups.py   # by size group, descriptive (design/deviations.md, item 54)
 ```
 
 Raw data are not redistributed: Yahoo data are for personal use, the Ken French files can be downloaded
@@ -205,7 +206,7 @@ scripts/            01 download · 02 data checks · 03 backtests + robustness �
                     15 C++ kernels: parity and timing · 16 portfolio optimizer (Part 5) · 17 tick costs (Part 6)
                     18, 18b pricing and hedging · 19 variance premium (Part 9) · 20 market making (Part 8)
                     21, 21b published predictors · 22 WRDS download · 23, 24, 24b stocks · 25, 25b slow trading (Part 7)
-                    26, 26a EDGAR download and links · 27 text signals · 28, 28b, 28c tests, recomputation, optimizer (Part 10)
+                    26, 26a EDGAR download and links · 27 text signals · 28, 28b, 28c, 28d tests, recomputation, optimizer, size groups (Part 10)
                     29, 29a three more ITCH days and large stocks (Part 6b)
 tests/              synthetic-data tests of the engine and the rebalancing rules; test_native.py checks the C++ kernels;
                     test_optimizer.py checks the Part 5 optimizer; test_itch.py the Part 6 parser; test_breadth*.py Part 7;

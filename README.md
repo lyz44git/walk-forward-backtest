@@ -462,8 +462,23 @@ made every pair among them look unchanged; they were fetched again from the full
 **Reported, not tested** ([`reports/text/reported.csv`](reports/text/reported.csv)). After costs the value-weighted book
 earns 0.25% a month in 2015–2025, with turnover of 12 times a year. Equal-weighted, the book earns 0.34% a month before
 costs and 0.24% after in 2015–2025, and 0.30% before and −0.16% after in 1996–2014. Pooled over 1996–2025 the
-value-weighted book earns 0.37% before costs and 0.16% after, a net Sharpe ratio of 0.22. The plan's results by size group
-were not produced and are not added after the results were seen (item 53).
+value-weighted book earns 0.37% before costs and 0.16% after, a net Sharpe ratio of 0.22.
+
+**By size group, added after the results were known** ([`reports/text/size_groups.csv`](reports/text/size_groups.csv)).
+The plan says results by size group are reported; they were first left out (item 53) and then produced with a split fixed
+before any of them was computed (item 54): the universe is cut at the NYSE median, and the same value-weighted book is
+formed within each half. Descriptive; no test is run again.
+
+| Value-weighted book, mean monthly return | Large: above the NYSE median | Small: NYSE 20th percentile to median |
+|---|---|---|
+| 1996–2014, before costs (95% interval) | 0.32% (0.02% to 0.63%) | 0.29% (−0.07% to 0.67%) |
+| 1996–2014, after costs; net Sharpe ratio | 0.03%; 0.04 | −0.27%; −0.35 |
+| 2015–2025, before costs (95% interval) | 0.18% (−0.27% to 0.62%) | 0.34% (−0.27% to 0.90%) |
+| 2015–2025, after costs; net Sharpe ratio | 0.12%; 0.18 | 0.22%; 0.26 |
+| Median stocks per leg; turnover a year | 166; 12–15 | 153; 15–18 |
+
+On the published sample both halves point the same way as the whole book, and the large half's interval is the only one
+above zero; after costs nothing is left in either half. After publication neither half is distinguishable from zero.
 
 **What this cannot show.** It is one signal family on one universe, tested once. A firm whose CIK changed is linked only
 through its current one, acceptance times before 2002 are dates without a time, and the costs have no market impact. No
