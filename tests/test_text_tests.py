@@ -66,3 +66,15 @@ def test_report_counts_months_with_a_value_and_skips_thin_periods(tmp_path, monk
     assert word.loc["1996-2014", "months"] == 24 and word.loc["2015-2025", "months"] == 12
     enc = r[r.book == "enc_vw"]
     assert enc.period.tolist() == ["2015-2025"] and enc.months.tolist() == [12]   # 3 of 24 early months: not reported
+
+
+def test_size_labels_follow_week_and_stock():
+    spec_g = importlib.util.spec_from_file_location("sg", ROOT / "scripts" / "28d_text_size_groups.py")
+    sg = importlib.util.module_from_spec(spec_g)
+    spec_g.loader.exec_module(sg)
+    grid = pd.DataFrame({"week": [0, 0, 1, 1], "permno": [1, 2, 1, 3]}, index=[10, 11, 12, 13])
+    groups = pd.DataFrame({"week": [0, 0, 1], "permno": [1, 2, 1], "group": ["big", "small", "small"]})
+    lab = sg.label_size(grid, groups)
+    assert lab.index.tolist() == [10, 11, 12, 13]
+    assert lab.iloc[:3].tolist() == ["big", "small", "small"] and pd.isna(lab.iloc[3])   # stock 3 has no group in week 1
+    assert set(sg.GROUPS.values()) == {"big", "small"}                                   # the universe excludes micro

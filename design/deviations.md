@@ -380,3 +380,16 @@ was read.
     `reports/text/reported.csv` has the value- and equal-weighted books and the encoder, tone and placebo books by period,
     with no size split, and none is added after the results were seen. In item 48 the second gap against the cost-model
     mean was written 26.1%; the value in `reports/tick6b/summary.csv` gives 26.0% (0.3352 over 1.2873), corrected there.
+
+## Part 10 size groups, 2026-12-08, written before any size-group number was computed
+
+54. **Results by size group, added after the main results were known.** Item 53 recorded that the plan's results by
+    size group were not produced. They are now produced, with the definition fixed here before any of them is computed.
+    At each signal date the Part 10 universe (above the NYSE 20th percentile) is split at the NYSE median market value,
+    computed as in Stage 2 (`breadth_stage2.signal_groups`): *large* above the median, *small* from the 20th percentile
+    to the median. Within each group, stocks are sorted into fifths on the word-count similarity and the book is long the
+    fifth whose text changed least and short the fifth whose text changed most, value-weighted, with the schedule, carry
+    and costs of the main book. Reported for 2015-2025, 1996-2014 and 1996-2025: mean monthly return before and after
+    costs, net Sharpe ratio, turnover a year and the median number of stocks per leg, with a 95% stationary-bootstrap
+    interval (mean block 6 months, 50,000 draws) for the mean before costs. Nothing here is a test: the results are
+    descriptive, the main tests are not run again, and no other split is tried.
